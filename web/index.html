@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>base build — CoC Layout &amp; Heatmap Editor</title>
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <header class="topbar">
@@ -26,12 +26,12 @@
       </div>
     </div>
     <div class="top-actions">
-      <button class="btn" id="btnImportImage" title="Scan a base screenshot (click, drop, or paste)">📷 From Screenshot</button>
-      <button class="btn" id="btnLoad">📂 Load</button>
-      <button class="btn" id="btnSave">💾 Save</button>
+      <button class="btn" id="btnImportImage" title="Scan a base screenshot (click, drop, or paste)">From Screenshot</button>
+      <button class="btn" id="btnLoad">Load</button>
+      <button class="btn" id="btnSave">Save</button>
       <button class="btn" id="btnNew">＋ New</button>
       <button class="btn" id="btnExport">⇧ Export / JSON</button>
-      <button class="btn btn-primary" id="btnBuildPhone" title="Send layout.json to connected phone and build via cocbot.py">📱 Build on Phone</button>
+      <button class="btn btn-primary" id="btnBuildPhone" title="Send layout.json to connected phone and build via cocbot.py">Build on Phone</button>
     </div>
   </header>
 
@@ -108,10 +108,21 @@
           <div class="hm-title">✦ AI Trap Placement</div>
           <button class="hm-chip" id="btnCloseAiTraps">✕</button>
         </div>
-        <div style="display:flex;gap:4px;margin-bottom:7px">
-          <button class="hm-chip" id="btnAiModeDps" style="flex:1;padding:4px 6px;font-weight:700" title="Heatmap + High DPS kill zone">DPS + HM</button>
-          <button class="hm-chip active" id="btnAiModeBait" style="flex:1;padding:4px 6px;font-weight:700" title="Right-to-bottom entry bait & combos">Bait (Best)</button>
-          <button class="hm-chip" id="btnAiModeNormal" style="flex:1;padding:4px 6px;font-weight:700" title="Balanced 4-quadrant spread">Normal</button>
+        <div style="margin-bottom:7px">
+          <select id="aiTrapPreset" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border-bright);border-radius:7px;padding:6px 8px;font-size:11.5px;font-weight:700;cursor:pointer">
+            <option value="bait">Bait (Legend Meta)</option>
+            <option value="dps">Anti-RC Charge</option>
+            <option value="tome">Anti-Eternal Tome</option>
+            <option value="normal">Anti-LavaLoon</option>
+            <option value="root">Anti-Root Rider</option>
+            <option value="dragons">Anti-Dragon Spam</option>
+            <option value="hog">Anti-Super Hog</option>
+            <option value="blimp">Anti-Blimp / SArch</option>
+            <option value="yeti">Anti-Yeti / Smash</option>
+            <option value="qc">Anti-Queen Charge</option>
+            <option value="zap">Anti-Zap / Quake</option>
+            <option value="quad">Balanced 4-Quadrant</option>
+          </select>
         </div>
         <div id="aiIdeaBanner" class="ai-idea-banner"></div>
         <div id="aiTrapsSummary" style="font-size:11px;color:var(--muted);line-height:1.4;margin-bottom:7px"></div>
@@ -122,6 +133,32 @@
         </div>
         <div style="display:flex;gap:6px;margin-top:6px">
           <button class="btn btn-primary" id="btnApplyAiTraps" style="flex:1;justify-content:center">Apply All Traps</button>
+        </div>
+      </div>
+
+      <div class="ai-traps-panel" id="aiTeslasPanel">
+        <div class="hm-header" style="margin-bottom:6px">
+          <div class="hm-title">ϟ Hidden Tesla Strategies</div>
+          <button class="hm-chip" id="btnCloseAiTeslas">✕</button>
+        </div>
+        <div style="margin-bottom:7px">
+          <select id="aiTeslaPreset" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border-bright);border-radius:7px;padding:6px 8px;font-size:11.5px;font-weight:700;cursor:pointer">
+            <option value="fireball">Anti-Fireball Bait</option>
+            <option value="reroute">Edge Re-Route</option>
+            <option value="farm">Tesla Farm (TH Core)</option>
+            <option value="flankfarm">Tesla Farm (Flank Surprise)</option>
+            <option value="split">Split (3 Farm + 2 Bait)</option>
+            <option value="flinger">Flame Flinger Trap</option>
+            <option value="blimp">Blimp Intercept</option>
+            <option value="funnel">Funnel / Wall-Gap Trap</option>
+          </select>
+        </div>
+        <div id="aiTeslaBanner" class="ai-idea-banner"></div>
+        <div id="aiTeslaSummary" style="font-size:11px;color:var(--muted);line-height:1.4;margin-bottom:7px"></div>
+        <div id="aiTeslaTips" style="font-size:10.5px;color:#94a3b8;line-height:1.4;background:rgba(15,23,42,0.55);border:1px solid var(--border);border-radius:7px;padding:6px 8px;margin-bottom:8px"></div>
+        <div style="display:flex;gap:6px">
+          <button class="btn" id="btnRerollTeslas" style="justify-content:center;font-size:11px;padding:5px 8px">↻ Variant</button>
+          <button class="btn btn-primary" id="btnApplyAiTeslas" style="flex:1;justify-content:center">Apply Teslas</button>
         </div>
       </div>
 
@@ -149,6 +186,7 @@
         <button class="tb-btn" id="btnSym" title="Symmetry Mode (Shift+S)"><span class="ico">◫</span><span class="lbl">Sym</span></button>
         <button class="tb-btn" id="btnHeatmap" title="Heatmaps (H)"><span class="ico">🔥</span><span class="lbl">Heatmap</span><span class="key">H</span></button>
         <button class="tb-btn" id="btnAutoTraps" title="AI Trap Placement Helper (T)"><span class="ico">✦</span><span class="lbl">AI Traps</span><span class="key">T</span></button>
+        <button class="tb-btn" id="btnAutoTeslas" title="Hidden Tesla Strategy Helper"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg></span><span class="lbl">Teslas</span></button>
         <button class="tb-btn" id="btnSpell" title="Spell Value Checker (P)"><span class="ico">⚡</span><span class="lbl">Value</span><span class="key">P</span></button>
         <div class="tb-sep"></div>
         <button class="tb-btn" id="btnLock" title="Lock Buildings (L)"><span class="ico">🔒</span><span class="lbl">Lock</span><span class="key">L</span></button>
@@ -468,9 +506,9 @@
   <div class="toast" id="toast"></div>
 
   <script src="sample_base.js"></script>
-  <script src="buildings.js?v=5"></script>
+  <script src="buildings.js?v=7"></script>
   <script src="sprites.js?v=10"></script>
-  <script src="app.js?v=74"></script>
+  <script src="app.js?v=80"></script>
   <script src="scanner.js?v=9"></script>
 </body>
 </html>

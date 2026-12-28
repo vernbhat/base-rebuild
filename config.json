@@ -87,13 +87,14 @@
    88.5
   ]
  ],
- "wall_drag_batch": 8,
- "stack_drag_batch": 1,
+ "wall_drag_batch": 16,
+ "stack_drag_batch": 4,
+ "drag_between_ms": 35,
  "drag": {
   "mode": "motionevent",
-  "hold_ms": 140,
-  "move_ms": 220,
-  "steps": 4,
-  "settle_ms": 100
+  "hold_ms": 110,
+  "move_ms": 160,
+  "steps": 1,
+  "settle_ms": 60
  }
 }

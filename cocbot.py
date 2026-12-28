@@ -142,7 +142,9 @@ def get_device(args, cfg, layout=None):
         cfg["blocked_rects"] = []
         return game
     d = cfg["drag"]
-    return AdbDevice(cfg.get("serial"), d["mode"], d["hold_ms"], d["move_ms"], d["steps"], d["settle_ms"])
+    dev = AdbDevice(cfg.get("serial"), d["mode"], d["hold_ms"], d["move_ms"], d["steps"], d["settle_ms"])
+    dev.fast_screencap = bool(cfg.get("fast_screencap", True))
+    return dev
 
 
 def apply_scale(cfg, shape):
@@ -612,17 +614,16 @@ def plan_points(cfg, layout, view):
     return g, [g.to_screen(it["cx"], it["cy"]) + off for it in layout["items"]]
 
 
-def auto_align_from_core(img, g):
-    """PRIMARY auto-calibrator: find CoC's exact (22, 22) glowing center dot
-    and measure exact perpendicular tile pitch P directly from the grid seams.
+def measure_grid_pitch(img, p_min=12.0, p_max=34.0, steps=441):
+    """Measure exact perpendicular grid-seam pitch P via 4:3 FFT projection.
 
-    Works at ANY zoom level and ANY pan position with 0.000px skew!
-    Returns True if locked cleanly.
+    Returns (P, amplitude) or (None, 0.0).
+      - Full zoomed-out Home Village: P ~ 13-17px
+      - Zoomed-in / War Base Edit Mode: P ~ 22-32px
     """
     h, w = img.shape[:2]
-    # 1. Measure exact tile pitch P from crisp grid seams in unobstructed playfield middle
-    gy1, gy2 = int(h * 0.16), int(h * 0.56)
-    gx1, gx2 = int(w * 0.32), int(w * 0.62)
+    gy1, gy2 = int(h * 0.14), int(h * 0.62)
+    gx1, gx2 = int(w * 0.28), int(w * 0.66)
     g_f = cv2.cvtColor(img[gy1:gy2, gx1:gx2], cv2.COLOR_BGR2GRAY).astype(np.float32)
     mag = np.hypot(cv2.Sobel(g_f, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(g_f, cv2.CV_32F, 0, 1, ksize=3))
     ys, xs = np.mgrid[gy1:gy2, gx1:gx2]
@@ -641,7 +642,7 @@ def auto_align_from_core(img, g):
         ps = prof[ok] - prof[ok].mean()
         xs_ = ok / 4.0 + vmin
         best_amp, best_p = -1.0, None
-        for P in np.linspace(12.0, 19.0, 701):
+        for P in np.linspace(p_min, p_max, steps):
             ang = 2.0 * np.pi * xs_ / P
             amp = float(np.hypot(np.mean(ps * np.cos(ang)), np.mean(ps * np.sin(ang))))
             if amp > best_amp:
@@ -650,9 +651,26 @@ def auto_align_from_core(img, g):
 
     pu, au = _pitch(0.6 * xs - 0.8 * ys, mag)
     pv, av = _pitch(0.6 * xs + 0.8 * ys, mag)
-    if pu is None or pv is None or abs(pu - pv) > 0.25 or min(au, av) < 3.0:
+    if pu is None or pv is None or abs(pu - pv) > 0.6 or min(au, av) < 1.5:
+        return None, 0.0
+    return 0.5 * (pu + pv), float(min(au, av))
+
+
+def auto_align_from_core(img, g):
+    """PRIMARY auto-calibrator: find CoC's exact (22, 22) glowing center dot
+    and measure exact perpendicular tile pitch P directly from the grid seams.
+
+    Works at ANY zoom level and ANY pan position with 0.000px skew!
+    Returns True if locked cleanly.
+    """
+    h, w = img.shape[:2]
+    # 1. Check full-view pitch (also detect zoomed-in / War Base views clearly)
+    P, amp = measure_grid_pitch(img, p_min=12.0, p_max=19.0, steps=701)
+    if P is None or amp < 3.0:
+        P_wide, amp_wide = measure_grid_pitch(img, p_min=19.0, p_max=34.0, steps=301)
+        if P_wide is not None and amp_wide >= 1.8:
+            print(f"(Zoomed-in / War Base view detected: pitch={P_wide:.1f}px — use 2-view pan A/B or pinch out for single-view)")
         return False
-    P = 0.5 * (pu + pv)
     dx = P / 1.2
     dy = 0.75 * dx
 
@@ -1502,13 +1520,15 @@ def cmd_run(args):
                     if not candidates:
                         candidates = [(it, (p_tile, p_drag))]
                     before_img = img
-                    for w_it, (wt, wd) in candidates:
-                        if is_wall and wt[1] > 580:
-                            dev.tap(420, 300, settle_ms=160)
-                        dev.drag(*s["centre"], *wd)
-                    time.sleep(0.18)
+                    drag_pairs = [(s["centre"][0], s["centre"][1], wd[0], wd[1]) for _, (_, wd) in candidates]
+                    if hasattr(dev, "drag_batch"):
+                        dev.drag_batch(drag_pairs, between_ms=cfg.get("drag_between_ms", 35))
+                    else:
+                        for w_it, (wt, wd) in candidates:
+                            dev.drag(*s["centre"], *wd)
+                    time.sleep(0.08)
                     if is_wall and any(wt[1] > 580 for _, (wt, _) in candidates):
-                        dev.tap(420, 300, settle_ms=160)
+                        dev.tap(420, 300, settle_ms=140)
                     img = dev.screenshot()
                 wall_thr = max(2.8, cfg["change_threshold"] * 0.65) if is_wall else cfg["change_threshold"]
                 placed_any = 0

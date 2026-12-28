@@ -98,6 +98,17 @@ class AdbDevice:
         raise RuntimeError("adb shell closed - is the device still connected?")
 
     def screenshot(self) -> np.ndarray:
+        # Fast raw RGBA framebuffer (~300ms faster than zlib PNG on Nord 2) with safe PNG fallback.
+        if getattr(self, "fast_screencap", False):
+            import struct
+            r = subprocess.run(self.base + ["exec-out", "screencap"], capture_output=True)
+            if r.returncode == 0 and len(r.stdout) > 64:
+                raw = r.stdout
+                w, h, fmt = struct.unpack("<III", raw[:12])
+                hdr = len(raw) - (w * h * 4)
+                if fmt == 1 and hdr in (12, 16) and 320 <= w <= 5000 and 240 <= h <= 5000:
+                    rgba = np.frombuffer(raw, dtype=np.uint8, offset=hdr).reshape((h, w, 4))
+                    return cv2.cvtColor(rgba, cv2.COLOR_RGBA2BGR)
         r = subprocess.run(self.base + ["exec-out", "screencap", "-p"], capture_output=True)
         if r.returncode != 0:
             raise SystemExit(
@@ -136,22 +147,42 @@ class AdbDevice:
     def swipe(self, x1, y1, x2, y2, ms=500):
         self._run(f"input swipe {int(x1)} {int(y1)} {int(x2)} {int(y2)} {int(ms)}")
 
-    def drag(self, x1, y1, x2, y2):
+    def _drag_cmds(self, x1, y1, x2, y2):
+        """Return list of shell commands for a single drag gesture."""
         x1, y1, x2, y2 = map(int, (x1, y1, x2, y2))
         if self.drag_mode == "swipe":
-            self._run(f"input swipe {x1} {y1} {x2} {y2} {self.hold_ms + self.move_ms}")
-        elif self.drag_mode == "draganddrop":
-            self._run(f"input draganddrop {x1} {y1} {x2} {y2} {self.move_ms}")
-        else:  # motionevent: press, hold, glide in steps, settle, release (Android 11+)
-            parts = [f"input motionevent DOWN {x1} {y1}", f"sleep {self.hold_ms / 1000:.2f}"]
-            for i in range(1, self.steps + 1):
-                t = i / self.steps
-                mx = int(x1 + (x2 - x1) * t)
-                my = int(y1 + (y2 - y1) * t)
-                parts.append(f"input motionevent MOVE {mx} {my}")
+            return [f"input swipe {x1} {y1} {x2} {y2} {self.hold_ms + self.move_ms}"]
+        if self.drag_mode == "draganddrop":
+            return [f"input draganddrop {x1} {y1} {x2} {y2} {self.move_ms}"]
+        # motionevent: press, hold, glide in `steps` (1 = direct endpoint, 3 JVM calls total!), settle, release
+        parts = [f"input motionevent DOWN {x1} {y1}", f"sleep {self.hold_ms / 1000:.2f}"]
+        n = max(1, int(self.steps))
+        for i in range(1, n + 1):
+            t = i / n
+            mx = int(x1 + (x2 - x1) * t)
+            my = int(y1 + (y2 - y1) * t)
+            parts.append(f"input motionevent MOVE {mx} {my}")
+            if i < n:
                 parts.append("sleep 0.02")
-            parts += ["sleep 0.14", f"input motionevent UP {x2} {y2}"]
-            self._run("; ".join(parts))
+        parts += ["sleep 0.08", f"input motionevent UP {x2} {y2}"]
+        return parts
+
+    def drag(self, x1, y1, x2, y2):
+        self._run("; ".join(self._drag_cmds(x1, y1, x2, y2)))
+        if self.settle_ms > 0:
+            time.sleep(self.settle_ms / 1000.0)
+
+    def drag_batch(self, pairs, between_ms=35):
+        """Execute multiple (x1, y1, x2, y2) drags inside ONE adb shell round-trip."""
+        if not pairs:
+            return
+        all_parts = []
+        gap = max(0.0, between_ms / 1000.0)
+        for i, (x1, y1, x2, y2) in enumerate(pairs):
+            all_parts.extend(self._drag_cmds(x1, y1, x2, y2))
+            if gap > 0 and i + 1 < len(pairs):
+                all_parts.append(f"sleep {gap:.3f}")
+        self._run("; ".join(all_parts))
         if self.settle_ms > 0:
             time.sleep(self.settle_ms / 1000.0)
 

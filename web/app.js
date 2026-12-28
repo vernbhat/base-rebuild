@@ -40,6 +40,11 @@
     hmIncludeTraps: false,
     spellMode: null, // null | zap | quake | fireball | freeze
     aiTrapSuggestions: [], // [{ defId, x, y, reason, mode? }]
+    showAiTeslas: false,
+    aiTeslaMode: "fireball", // fireball | reroute | farm | flinger
+    aiTeslaSeed: 0,
+    aiTeslaSuggestions: [], // [{ x, y, tag }]
+    aiTeslaDecoys: [],      // [{ x, y }] extra dummy 2x2 spots
     aiTrapMode: "bait", // dps | bait | normal
     aiGroundSeed: 0,
     aiAirSeed: 0,
@@ -471,22 +476,22 @@
     "inferno-tower": {
       defaultMode: "multi",
       modes: {
-        multi:  { label: "Multi",  range: 10, dps: 930, targets: "both", splash: true },
-        single: { label: "Single", range: 10, dps: 950, targets: "both", splash: false }
+        multi:  { label: "Multi",  range: 10, dps: 160, targets: "both", splash: true, note: "160 DPS/beam (×5–6 targets)" },
+        single: { label: "Single", range: 10, dps: 950, targets: "both", splash: false, note: "Ramps 55 → 2,200 DPS" }
       }
     },
     "x-bow": {
       defaultMode: "both",
       modes: {
-        both:   { label: "Air+Gnd", range: 11.5, dps: 235, targets: "both" },
-        ground: { label: "Ground",  range: 14,   dps: 235, targets: "ground" }
+        both:   { label: "Air+Gnd", range: 11.5, dps: 200, targets: "both" },
+        ground: { label: "Ground",  range: 14,   dps: 200, targets: "ground" }
       }
     },
     "multi-gear-tower": {
       defaultMode: "long",
       modes: {
         long: { label: "Long", range: 12, dps: 430, targets: "both" },
-        fast: { label: "Fast", range: 8,  dps: 520, targets: "both" }
+        fast: { label: "Fast", range: 8,  dps: 770, targets: "both" }
       }
     },
     "spell-tower": {
@@ -501,9 +506,9 @@
     "guardian-shrine": {
       defaultMode: "longshot",
       modes: {
-        longshot: { label: "Longshot", range: 12, dps: 210, targets: "both" },
-        smasher:  { label: "Smasher",  range: 6,  dps: 320, targets: "ground", splash: true },
-        logger:   { label: "Logger",   range: 9,  dps: 250, targets: "ground", splash: true }
+        longshot: { label: "Longshot", range: 11.5, triggerRange: 16, dps: 400, targets: "both", splash: true, hp: 9500,  note: "Ranged splash · 16t alert · Death explosion" },
+        smasher:  { label: "Smasher",  range: 1.3,  triggerRange: 12, dps: 850, targets: "both", splash: true, hp: 15000, note: "Melee splash · 12t alert · Drops Rage on death" },
+        logger:   { label: "Logger",   range: 7.5,  triggerRange: 15, dps: 350, targets: "both", splash: true, hp: 12000, note: "Piercing log (15t travel) · 1t knockback" }
       }
     },
     "hero-banner": {
@@ -520,10 +525,10 @@
     "revenge-tower": {
       defaultMode: "stage-3",
       modes: {
-        normal:    { label: "Base",    range: 11, dps: 330, targets: "both", splash: true },
-        "stage-1": { label: "Stage 1", range: 11, dps: 390, targets: "both", splash: true },
-        "stage-2": { label: "Stage 2", range: 11, dps: 460, targets: "both", splash: true },
-        "stage-3": { label: "Stage 3", range: 11, dps: 540, targets: "both", splash: true }
+        normal:    { label: "Base",    range: 11, dps: 0,   targets: "both", splash: true, note: "Inactive until 5 buildings fall" },
+        "stage-1": { label: "Stage 1", range: 11, dps: 350, targets: "both", splash: true },
+        "stage-2": { label: "Stage 2", range: 11, dps: 495, targets: "both", splash: true },
+        "stage-3": { label: "Stage 3", range: 11, dps: 742, targets: "both", splash: true, note: "Bounces up to 2 extra targets" }
       }
     },
     "skeleton-trap": {
@@ -538,6 +543,11 @@
   function getItemHp(it, explicitLv = null) {
     const d = DEFS[it.defId];
     if (!d) return 0;
+    if (it.defId === "guardian-shrine") {
+      const mCfg = BUILDING_MODES["guardian-shrine"];
+      const ms = mCfg.modes[it.mode || mCfg.defaultMode] || mCfg.modes.longshot;
+      return ms.hp || d.hp || 9500;
+    }
     if (it.defId === "wall" && window.WALL_HP_BY_LEVEL) {
       const entry = explicitLv != null ? { lv: explicitLv } : getSpriteEntry(it.defId, it.lv, it.mode, it.angle);
       const lv = entry?.lv ?? 20;
@@ -582,12 +592,14 @@
     const ms = cfg ? (cfg.modes[mode] || cfg.modes[cfg.defaultMode]) : null;
     return {
       range: ms ? ms.range : (d.range || 0),
+      triggerRange: ms && ms.triggerRange != null ? ms.triggerRange : (d.triggerRange || 0),
       minRange: d.minRange || 0,
       dps: ms ? ms.dps : (d.dps || 0),
       targets: ms ? ms.targets : (d.targets || "both"),
       splash: ms && ms.splash !== undefined ? ms.splash : !!d.splash,
       cone: d.cone || 0,
-      angle: it.angle || 0
+      angle: it.angle || 0,
+      note: (ms && ms.note) ? ms.note : (d.note || "")
     };
   }
 
@@ -975,6 +987,9 @@
         cy: it.y + d.size / 2
       };
       if (it.mode != null) out.mode = it.mode;
+      else if (it.defId === "spell-tower") out.mode = "rage";
+      else if (it.defId === "town-hall" && state.th >= 19) out.mode = state.th19Variant;
+      else if (it.defId === "crafting-station") out.mode = state.craftedVariant;
       if (it.angle != null) {
         out.facing = it.angle;
         out.rotation = it.angle;
@@ -1104,6 +1119,10 @@
       const craftedMode = isCrafted ? (it.mode || state.craftedVariant || "hero-hunter") : null;
       const craftedCfg = isCrafted ? BUILDING_MODES["crafting-station"].modes[craftedMode] : null;
       let baseDps = hInfo ? hInfo.dps : st.dps;
+      // Effective threat overrides for special mechanics so heatmaps reflect true CoC combat danger:
+      if (it.defId === "monolith") baseDps = 420; // 235 base + %HP bonus vs heroes/tanks
+      else if (it.defId === "spiky-tower") baseDps = 180; // retaliatory %HP spikes when damaged
+      else if (it.defId === "inferno-tower" && (it.mode || "multi") === "multi") baseDps = 480; // 160/beam × ~3 avg beams hitting a push
       let craftedBonusSplash = 0;
       let craftedKzBonus = 0;
       if (craftedCfg) {
@@ -1559,6 +1578,10 @@
     }
 
     // Defense Ranges (G toggle, selected building, or hovering a Spell Tower!)
+    const rangeDm = (state.dragging && state.dragging.mode === "move" && (state.dragging.dx || state.dragging.dy))
+      ? state.dragging : null;
+    const rangeSwap = rangeDm && rangeDm.swapTarget ? rangeDm.swapTarget : null;
+    const rangeDragOrig = rangeDm && rangeDm.orig.size === 1 ? Array.from(rangeDm.orig.values())[0] : null;
     const hoveredItem = state.hoverInt ? findItemAt(state.hoverInt.x, state.hoverInt.y) : null;
     const activeSpellTowerHover = hoveredItem && hoveredItem.defId === "spell-tower" ? hoveredItem : null;
     if (state.showRanges || state.selected.size > 0 || activeSpellTowerHover) {
@@ -1566,13 +1589,24 @@
         const d = DEFS[it.defId];
         if (!d) continue;
         const st = getItemStats(it);
-        if (!st.range) continue;
+        if (!st.range && !st.triggerRange) continue;
         if (state.scoutView && d.hidden) continue;
         const isSel = state.selected.has(it.id);
         const isHoverST = activeSpellTowerHover && activeSpellTowerHover.id === it.id;
         if (!state.showRanges && !isSel && !isHoverST) continue;
-        const cx = it.x + d.size / 2;
-        const cy = it.y + d.size / 2;
+        // Live-follow dragged building (and swapped partner!) while dragging
+        let ix = it.x, iy = it.y;
+        if (rangeDm && rangeDm.orig.has(it.id)) {
+          const o = rangeDm.orig.get(it.id);
+          ix = o.x + rangeDm.dx;
+          iy = o.y + rangeDm.dy;
+        } else if (rangeSwap && rangeDragOrig && it.id === rangeSwap.id) {
+          ix = rangeDragOrig.x;
+          iy = rangeDragOrig.y;
+        }
+        const cx = ix + d.size / 2;
+        const cy = iy + d.size / 2;
+        const drawIt = (ix !== it.x || iy !== it.y) ? Object.assign({}, it, { x: ix, y: iy }) : it;
 
         // Special rich visualizer for Spell Towers (Rage / Invis / Poison / Quake)!
         if (it.defId === "spell-tower") {
@@ -1585,7 +1619,7 @@
             ctx.restore();
             if (meta.kind === "buff") {
               drawIsoRange(cx, cy, meta.spellRadius, meta.color, meta.fill);
-              const affected = getSpellTowerAffected(it);
+              const affected = getSpellTowerAffected(drawIt);
               for (const ab of affected) {
                 const ad = DEFS[ab.defId];
                 if (!ad) continue;
@@ -1606,6 +1640,29 @@
             }
           } else {
             drawIsoRange(cx, cy, st.range, meta.color + "66", null);
+          }
+          continue;
+        }
+
+        // Clan Castle trigger radius (distinct dashed sky-blue ring)
+        if (d.isTrigger) {
+          ctx.save();
+          ctx.setLineDash([6, 4]);
+          drawIsoRange(cx, cy, st.range, isSel ? "rgba(125, 211, 252, 0.90)" : "rgba(125, 211, 252, 0.42)", isSel ? "rgba(56, 189, 248, 0.08)" : null);
+          ctx.restore();
+          continue;
+        }
+
+        // Guardian Shrine: solid attack range + dashed teal trigger/alert/log ring
+        if (it.defId === "guardian-shrine") {
+          const strokeAtk = isSel ? "rgba(45, 212, 191, 0.92)" : "rgba(45, 212, 191, 0.42)";
+          const fillAtk = isSel ? "rgba(20, 184, 166, 0.12)" : null;
+          drawIsoRange(cx, cy, st.range, strokeAtk, fillAtk);
+          if (st.triggerRange && (isSel || state.showRanges)) {
+            ctx.save();
+            ctx.setLineDash([6, 4]);
+            drawIsoRange(cx, cy, st.triggerRange, isSel ? "rgba(94, 234, 212, 0.72)" : "rgba(94, 234, 212, 0.25)", isSel ? "rgba(45, 212, 191, 0.04)" : null);
+            ctx.restore();
           }
           continue;
         }
@@ -1947,6 +2004,41 @@
       }
     }
 
+    // Hidden Tesla Strategy Suggestions + dummy 2x2 decoy spots
+    if (state.showAiTeslas && (state.aiTeslaSuggestions.length || state.aiTeslaDecoys.length)) {
+      for (const dxy of state.aiTeslaDecoys) {
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        drawTilePoly(dxy.x, dxy.y, 2);
+        ctx.fillStyle = "rgba(148, 163, 184, 0.22)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(203, 213, 225, 0.72)";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
+        const dc = tileToScreen(dxy.x + 1, dxy.y + 1);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = `700 ${Math.max(9, Math.round(10 * state.zoom))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("?", dc.x, dc.y);
+      }
+      for (const s of state.aiTeslaSuggestions) {
+        drawTilePoly(s.x, s.y, 2);
+        ctx.fillStyle = "rgba(6, 182, 212, 0.42)";
+        ctx.fill();
+        ctx.strokeStyle = "#67e8f9";
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        const c = tileToScreen(s.x + 1, s.y + 1);
+        ctx.fillStyle = "#ecfeff";
+        ctx.font = `800 ${Math.max(8, Math.round(9.5 * state.zoom))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("HT", c.x, c.y);
+      }
+    }
+
     // Live floating picked-up building preview (original spot is hidden; cyan highlight when swapping same-size building!)
     if (state.dragging && state.dragging.mode === "move" && (state.dragging.dx || state.dragging.dy)) {
       const dm = state.dragging;
@@ -2122,12 +2214,10 @@
         if (itemHp) rows.push(`<div class="sel-stat-row"><span>Hitpoints</span><strong>${itemHp.toLocaleString()}</strong></div>`);
         if (st.range) rows.push(`<div class="sel-stat-row"><span>Targets</span><strong>${st.targets === "both" ? "Ground & Air" : st.targets === "air" ? "Air" : "Ground"}</strong></div>`);
         if (st.dps) rows.push(`<div class="sel-stat-row"><span>DPS</span><strong>${st.dps}</strong></div>`);
-        if (st.range) rows.push(`<div class="sel-stat-row"><span>Range</span><strong>${st.range}${st.minRange ? ` (min ${st.minRange})` : ""} tiles</strong></div>`);
+        if (st.range) rows.push(`<div class="sel-stat-row"><span>${d.isTrigger ? "Trigger radius" : "Range"}</span><strong>${st.range}${st.minRange ? ` (min ${st.minRange})` : ""} tiles</strong></div>`);
+        if (st.triggerRange) rows.push(`<div class="sel-stat-row"><span>${it.defId === "guardian-shrine" && (it.mode || "longshot") === "logger" ? "Log travel" : "Alert radius"}</span><strong>${st.triggerRange} tiles</strong></div>`);
         if (d.blastRange) rows.push(`<div class="sel-stat-row"><span>Blast</span><strong>${d.blastRange} tiles</strong></div>`);
-        if (it.defId === "crafting-station") {
-          const cm = BUILDING_MODES["crafting-station"].modes[it.mode || state.craftedVariant || "hero-hunter"];
-          if (cm && cm.note) rows.push(`<div class="sel-stat-row"><span>Mechanic</span><strong>${escHtml(cm.note)}</strong></div>`);
-        }
+        if (st.note) rows.push(`<div class="sel-stat-row"><span>Mechanic</span><strong>${escHtml(st.note)}</strong></div>`);
         if (it.defId === "spell-tower") {
           const stm = SPELL_TOWER_META[it.mode || "rage"] || SPELL_TOWER_META.rage;
           rows.push(`<div class="sel-stat-row"><span>Spell radius</span><strong>${stm.spellRadius} tiles</strong></div>`);
@@ -2356,11 +2446,9 @@
       ${getItemHp(it, curLv) ? `<div class="sel-stat-row"><span>Hitpoints</span><strong>${getItemHp(it, curLv).toLocaleString()}</strong></div>` : ""}
       ${st.range ? `<div class="sel-stat-row"><span>Targets</span><strong>${st.targets === "both" ? "Ground & Air" : st.targets === "air" ? "Air" : "Ground"}</strong></div>` : ""}
       ${st.dps ? `<div class="sel-stat-row"><span>DPS</span><strong>${st.dps}</strong></div>` : ""}
-      ${st.range ? `<div class="sel-stat-row"><span>Range</span><strong>${st.range} tiles</strong></div>` : ""}
-      ${it.defId === "crafting-station" ? (() => {
-        const cm = BUILDING_MODES["crafting-station"].modes[it.mode || state.craftedVariant || "hero-hunter"];
-        return cm && cm.note ? `<div class="sel-stat-row"><span>Mechanic</span><strong>${escHtml(cm.note)}</strong></div>` : "";
-      })() : ""}
+      ${st.range ? `<div class="sel-stat-row"><span>${d.isTrigger ? "Trigger radius" : "Range"}</span><strong>${st.range} tiles</strong></div>` : ""}
+      ${st.triggerRange ? `<div class="sel-stat-row"><span>${it.defId === "guardian-shrine" && (it.mode || "longshot") === "logger" ? "Log travel" : "Alert radius"}</span><strong>${st.triggerRange} tiles</strong></div>` : ""}
+      ${st.note ? `<div class="sel-stat-row"><span>Mechanic</span><strong>${escHtml(st.note)}</strong></div>` : ""}
       ${it.defId === "spell-tower" ? (() => {
         const stm = SPELL_TOWER_META[it.mode || "rage"] || SPELL_TOWER_META.rage;
         const extra = stm.kind === "buff"
@@ -2833,11 +2921,30 @@
     toast("Mirrored horizontally");
   };
 
+  // Mutually exclusive bottom panels so Heatmap, AI Traps, and Teslas NEVER overlap!
+  function closeOtherBottomPanels(keep) {
+    if (keep !== "heatmap") hmPanel.classList.remove("open");
+    if (keep !== "traps" && state.showAiTraps) {
+      state.showAiTraps = false;
+      const b = document.getElementById("btnAutoTraps");
+      if (b) b.classList.remove("active-green");
+      renderAiTrapsPanel();
+    }
+    if (keep !== "teslas" && state.showAiTeslas) {
+      state.showAiTeslas = false;
+      const b = document.getElementById("btnAutoTeslas");
+      if (b) b.classList.remove("active-green");
+      renderAiTeslasPanel();
+    }
+  }
+
   // Heatmap panel
   const hmPanel = document.getElementById("heatmapPanel");
   document.getElementById("btnHeatmap").onclick = () => {
-    hmPanel.classList.toggle("open");
-    if (hmPanel.classList.contains("open") && state.heatmap === "off") {
+    const opening = !hmPanel.classList.contains("open");
+    if (opening) closeOtherBottomPanels("heatmap");
+    hmPanel.classList.toggle("open", opening);
+    if (opening && state.heatmap === "off") {
       state.heatmap = "dps";
       document.querySelectorAll("#hmModes [data-hm]").forEach(b => b.classList.toggle("active", b.dataset.hm === "dps"));
       heatmapDirty = true;
@@ -2946,9 +3053,19 @@
       return Math.min(maxMap[id], fallback);
     };
     const AIR_IDS = new Set(["air-bomb", "seeking-air-mine"]);
-    const mode = state.aiTrapMode; // "dps" | "bait" | "normal"
-    const isDps = mode === "dps";
-    const isBait = mode === "bait";
+    const mode = state.aiTrapMode;
+    const isDps = mode === "dps";          // Anti-RC Charge
+    const isBait = mode === "bait";        // Legend Meta Bait
+    const isTome = mode === "tome";        // Anti-Eternal Tome
+    const isLalo = mode === "normal";      // Anti-LavaLoon
+    const isRoot = mode === "root";        // Anti-Root Rider
+    const isDragons = mode === "dragons";  // Anti-Dragon Spam
+    const isHog = mode === "hog";          // Anti-Super Hog
+    const isBlimp = mode === "blimp";      // Anti-Blimp / SArch
+    const isYeti = mode === "yeti";        // Anti-Yeti / Smash
+    const isQC = mode === "qc";            // Anti-Queen Charge
+    const isZap = mode === "zap";          // Anti-Zap / Quake
+    const isQuad = mode === "quad";        // Balanced 4-Quadrant
 
     const mkRand = (seed) => {
       let s = (seed * 1664525 + 1013904223) >>> 0;
@@ -2959,11 +3076,21 @@
 
     const gIdea = AI_GROUND_IDEAS[state.aiGroundSeed % AI_GROUND_IDEAS.length];
     const aIdea = AI_AIR_IDEAS[state.aiAirSeed % AI_AIR_IDEAS.length];
-    state.aiIdeaNote = isDps
-      ? `<strong>Heatmap Kill Zone</strong> + ${aIdea.name}`
-      : isBait
-        ? `<strong>${gIdea.name}</strong> + ${aIdea.name}`
-        : `<strong>Balanced 4-Quadrant</strong> · even all-around coverage`;
+    const trapBanners = {
+      bait:    `<strong>${gIdea.name}</strong> + ${aIdea.name}`,
+      dps:     `<strong>Anti-RC Charge</strong> · Springs + Ground Skel inside peak DPS`,
+      tome:    `<strong>Anti-Eternal Tome</strong> · heavy bombs pushed past Warden Tome peak`,
+      normal:  `<strong>Anti-LavaLoon</strong> · 5× core splash AB pack · 3 Air Skel`,
+      root:    `<strong>Anti-Root Rider</strong> · Tornado + 4-Spring choke + breach GBs`,
+      dragons: `<strong>Anti-Dragon Spam</strong> · deep core SAMs · ABs off ADs`,
+      hog:     `<strong>Anti-Super Hog</strong> · Double-GB pairs · backend Springs`,
+      blimp:   `<strong>Anti-Blimp / SArch</strong> · TH kill-box (TT + Giga + AB/GB)`,
+      yeti:    `<strong>Anti-Yeti / Smash</strong> · Core 5× Springs + SWB bombs`,
+      qc:      `<strong>Anti-Queen Charge</strong> · Healer SAM lanes + single-DPS Skel`,
+      zap:     `<strong>Anti-Zap / Quake</strong> · traps spread away from AD/IT Zap clumps`,
+      quad:    `<strong>Balanced 4-Quadrant</strong> · even coverage, no null-wall traps`
+    };
+    state.aiIdeaNote = trapBanners[mode] || trapBanners.bait;
 
     // Find true peak DPS compartment center from live heatmap
     let peakX = 22, peakY = 22, peakDps = -1;
@@ -3003,11 +3130,18 @@
     let ggAnchor = suggestions.find(s => s.defId === "giga-bomb") || null;
 
     const isCore = (it) => ["town-hall", "monolith", "revenge-tower", "firespitter", "scattershot"].includes(it.defId);
+    const isMultiSplash = (it) => ["scattershot", "super-wizard-tower", "wizard-tower", "bomb-tower", "mortar", "firespitter", "revenge-tower", "inferno-tower"].includes(it.defId) || !!getItemStats(it).splash;
     const isSplash = (it) => !!getItemStats(it).splash;
     const isAirDef = (it) => it.defId === "air-defense";
     const isSweeper = (it) => it.defId === "air-sweeper";
     const isSingle = (it) => it.defId === "monolith" || (it.defId === "inferno-tower" && it.mode === "single");
     const inQuad = (x, y, q) => ((x >= 22 ? 1 : 0) + (y >= 22 ? 2 : 0)) === q;
+    const cornerDistOf = (x, y, sz = 1) => Math.min(
+      Math.hypot(x, y), Math.hypot(GRID - sz - x, y),
+      Math.hypot(x, GRID - sz - y), Math.hypot(GRID - sz - x, GRID - sz - y)
+    );
+    // Reject "null / dead wall" compartments that have almost no active defenses nearby
+    const inNullArea = (x, y, sz = 1) => countDefsWithin(x, y, sz, 4.5) < 1;
 
     const pickFrom = (cands, defId, size, limit, minDist, reason, opts = {}) => {
       const { clusterStack = false, quadSpread = false, trapMode = undefined, anchorRef = null, maxAnchorDist = 3.6 } = opts;
@@ -3067,7 +3201,14 @@
           if (coreD > 5.0) continue;
           const rb = isBait ? rightBottomBias(x, y) * 320 : 0;
           const pkD = Math.hypot(x - peakX, y - peakY);
-          const score = dps * (isDps ? 1.15 : 0.7) - coreD * 80 - (isDps ? pkD * 45 : 0) + rb + rG() * (isDps ? 60 : 120);
+          const thD = Math.hypot(x - thX, y - thY);
+          const adD = nearDefDist(x, y, 1, isAirDef);
+          const score = dps * (isDps || isRoot || isYeti ? 1.15 : 0.7)
+            - coreD * (isBlimp ? 35 : 80)
+            - (isBlimp ? thD * 95 : 0)
+            - (isDps || isRoot || isYeti ? pkD * 45 : 0)
+            + (isZap && adD < 3.5 ? -260 : 0)
+            + rb + rG() * (isDps ? 60 : 120);
           ttCand.push({ x, y, score });
         }
       }
@@ -3100,78 +3241,103 @@
         ggAnchor = suggestions.find(s => s.defId === "giga-bomb") || null;
       }
 
-      // 3. Spring Traps: place 3–4 tightly hugging the HIGHEST-DPS compartment, rest on funnel gaps!
+      // 3. Spring Traps: RC Charge packs them in high-DPS core; reject dead/null wall areas!
       const spCand = [];
       for (let y = 2; y < GRID - 2; y++) {
         for (let x = 2; x < GRID - 2; x++) {
-          if (!isFree(x, y, 1)) continue;
+          if (!isFree(x, y, 1) || inNullArea(x, y, 1)) continue;
           const idx = y * GRID + x;
           const dps = hmData ? hmData.total[idx] : 0;
           const gDps = hmData ? hmData.ground[idx] : 0;
-          const adjDefs = countDefsWithin(x, y, 1, 3.6);
+          const adjDefs = countDefsWithin(x, y, 1, 3.8);
           if (adjDefs < 2) continue;
           const distEdge = Math.min(x, y, GRID - 1 - x, GRID - 1 - y);
           if (distEdge < 3) continue;
           const pkD = Math.hypot(x - peakX, y - peakY);
           const nearHighDps = dps / maxDpsVal;
-          let score = adjDefs * 155 + nearHighDps * (isDps ? 540 : isBait ? 340 : 180) + gDps * 0.14 + rG() * (isDps ? 70 : 110);
-          if (isBait) score += rightBottomBias(x, y) * (gIdea.id === "rb-entry" ? 420 : 280);
-          if (gIdea.id === "spring-dps" || isDps) score += pkD <= 8 ? 320 : 0;
+          const ttD = ttAnchor ? Math.hypot(x - ttAnchor.x, y - ttAnchor.y) : 10;
+          const thD = Math.hypot(x - thX, y - thY);
+          let score = adjDefs * 155 + nearHighDps * (isDps || isRoot || isYeti ? 600 : isBait ? 340 : 200) + gDps * 0.14 + rG() * (isDps ? 60 : 100);
+          if (isBait) score += rightBottomBias(x, y) * (gIdea.id === "rb-entry" ? 400 : 260);
+          if (isTome && pkD < 4.5) score -= 240; // spread Springs outside Eternal Tome pop peak
+          if (isRoot && ttD <= 4.5) score += 380; // Tornado + Spring funnel choke vs Root Riders
+          if (isHog) score += (1 - rightBottomBias(x, y)) * 220; // backend hog seam springs
+          if (isBlimp) score += Math.max(0, 260 - thD * 26);
+          if (gIdea.id === "spring-dps" || isDps || isYeti) score += pkD <= 8 ? 360 : 0;
           spCand.push({ x, y, score });
         }
       }
-      // First 4 Springs hug the peak DPS compartment directly; rest fill defense gaps
+      // First 4–5 Springs hug the peak DPS compartment directly; rest fill defense gaps
       const spTotal = cap("spring-trap", 10);
-      const spCoreCount = Math.min(4, spTotal);
-      pickFrom(spCand, "spring-trap", 1, spCoreCount, isDps ? 1.8 : 2.1,
-        isDps ? "High-DPS compartment spring" : isBait ? "Baited high-DPS spring" : "Core gap spring");
+      const spCoreCount = Math.min(isDps || isRoot || isYeti ? 5 : 4, spTotal);
+      pickFrom(spCand, "spring-trap", 1, spCoreCount, isDps || isRoot ? 1.7 : 2.1,
+        isDps ? "RC Charge high-DPS spring" : isRoot ? "Root Rider Tornado choke spring" : isTome ? "Post-Tome defense spring" : isHog ? "Backend Hog spring" : "Core gap spring");
       if (spTotal > spCoreCount) {
-        pickFrom(spCand, "spring-trap", 1, spTotal - spCoreCount, isBait ? 2.2 : 3.4,
-          isBait ? "Right/bottom funnel spring" : "Defense gap spring", { quadSpread: !isDps && !isBait });
+        pickFrom(spCand, "spring-trap", 1, spTotal - spCoreCount, isBait ? 2.2 : 3.2,
+          isBait ? "Right/bottom funnel spring" : "Active defense gap spring", { quadSpread: isLalo || isQuad });
       }
 
-      // 4. Giant Bombs: paired near Tornado Trap & ground defense corridors
+      // 4. Giant Bombs: placed near multi-splash defenses; in Anti-Tome avoid #1 peak Tome pop zone!
       const gbCand = [];
       for (let y = 2; y < GRID - 3; y++) {
         for (let x = 2; x < GRID - 3; x++) {
-          if (!isFree(x, y, 2)) continue;
+          if (!isFree(x, y, 2) || inNullArea(x, y, 2)) continue;
           const distEdge = Math.min(x, y, GRID - 2 - x, GRID - 2 - y);
           if (distEdge < 3) continue;
           const adjDefs2 = countDefsWithin(x, y, 2, 4.6);
           if (adjDefs2 < 2) continue;
+          const msD = nearDefDist(x, y, 2, isMultiSplash);
+          const pkD = Math.hypot((x + 1) - peakX, (y + 1) - peakY);
           const idx = y * GRID + x;
           const gDps = hmData ? hmData.ground[idx] : 0;
+          const adD = nearDefDist(x, y, 2, isAirDef);
+          const thD = Math.hypot((x + 1) - thX, (y + 1) - thY);
           const ttD = ttAnchor ? Math.hypot((x + 1) - (ttAnchor.x + 0.5), (y + 1) - (ttAnchor.y + 0.5)) : 8;
-          let score = adjDefs2 * 185 + gDps * (isDps ? 0.35 : 0.16) + rG() * 110;
-          if (ttD <= 4.5 && (isDps || isBait)) score += 280; // Tornado + GB synergy!
-          if (isBait) score += rightBottomBias(x, y) * (gIdea.id === "rb-entry" ? 390 : 280);
+          let score = adjDefs2 * 165 + Math.max(0, 260 - msD * 45) + gDps * (isDps ? 0.30 : 0.14) + rG() * 95;
+          if (isTome) {
+            // Eternal Tome protects troops entering the #1 density peak — move heavy bombs past it (6–13t out!)
+            score += (pkD < 5.5 ? -420 : pkD <= 13 ? 320 : 0);
+          } else if (ttD <= 4.5 && (isDps || isBait || isBlimp || isRoot)) {
+            score += 280;
+          }
+          if (isBlimp) score += Math.max(0, 320 - thD * 30);
+          if (isHog) score += (distEdge >= 4 && distEdge <= 10 ? 220 : 0);
+          if (isZap && adD < 4.0) score -= 280;
+          if (isBait) score += rightBottomBias(x, y) * (gIdea.id === "rb-entry" ? 360 : 240);
           if (gIdea.id === "backend-gb") score += (1 - rightBottomBias(x, y)) * 220;
           gbCand.push({ x, y, score });
         }
       }
-      pickFrom(gbCand, "giant-bomb", 2, cap("giant-bomb", 8), isBait || isDps ? 2.2 : 4.2,
-        isDps ? "Peak-DPS GB (TT synergy)" : isBait ? "Double-GB bait funnel" : "Corridor GB",
-        { clusterStack: isBait || isDps, quadSpread: !isDps && !isBait, anchorRef: gIdea.id === "tt-giga-box" && ttAnchor ? ttAnchor : null, maxAnchorDist: 4.4 });
+      pickFrom(gbCand, "giant-bomb", 2, cap("giant-bomb", 8), isHog || isBait || isDps || isBlimp ? 2.1 : 3.6,
+        isTome ? "Anti-Tome mid/backend splash GB" : isHog ? "Double-GB Hog trap" : isBlimp ? "Blimp payload GB" : "Splash-paired GB",
+        { clusterStack: isHog || isBait || isDps || isBlimp, quadSpread: isLalo || isQuad, anchorRef: (isBlimp || gIdea.id === "tt-giga-box") && ttAnchor ? ttAnchor : null, maxAnchorDist: 4.4 });
 
-      // 5. Skeleton Traps: mode-tagged (Ground stalls Miners/Heroes under DPS; Air distracts Balloons/Dragons)
+      // 5. Skeleton Traps: meta-tuned Ground/Air split (RC Charge=4G/0A, LavaLoon=1G/3A, Anti-Tome/Bait=2G/2A)
       const skCand = [];
       for (let y = 4; y < GRID - 4; y++) {
         for (let x = 4; x < GRID - 4; x++) {
-          if (!isFree(x, y, 1)) continue;
+          if (!isFree(x, y, 1) || inNullArea(x, y, 1)) continue;
           const idx = y * GRID + x;
           const dps = hmData ? hmData.total[idx] : 0;
           const sgD = nearDefDist(x, y, 1, isSingle);
           const coreD = nearDefDist(x, y, 1, isCore);
           if (Math.min(sgD, coreD) > 5.2) continue;
-          let score = dps * (isDps ? 0.42 : 0.25) - Math.min(sgD, coreD) * 65 + rG() * 90;
+          let score = dps * (isDps ? 0.45 : 0.25) - Math.min(sgD, coreD) * 65 + rG() * 85;
           if (isBait) score += rightBottomBias(x, y) * 180;
           skCand.push({ x, y, score });
         }
       }
-      const allGroundSk = gIdea.id === "miner-stall";
-      pickFrom(skCand, "skeleton-trap", 1, cap("skeleton-trap", 4), isDps ? 2.2 : 3.4,
-        allGroundSk ? "Ground: Miner/Hero stall" : "Stall under high DPS",
-        { trapMode: (i) => (allGroundSk || i < 3) ? "ground" : "air", quadSpread: !isDps && !isBait });
+      const allGroundSk = isDps || isQC || isHog || isYeti || gIdea.id === "miner-stall";
+      const allAirSk = isDragons;
+      const skModeFn = (i) => {
+        if (allGroundSk) return "ground";
+        if (allAirSk) return "air";
+        if (isLalo) return i < 1 ? "ground" : "air";
+        return i < 2 ? "ground" : "air";
+      };
+      pickFrom(skCand, "skeleton-trap", 1, cap("skeleton-trap", 4), isDps ? 2.2 : 3.2,
+        allGroundSk ? "Ground: RC/Hero stall under DPS" : isLalo ? "Air-biased Loon/Dragon distract" : "Mixed stall trap",
+        { trapMode: skModeFn, quadSpread: isLalo });
 
       // 6. Small Bombs: 1 tile outside exposed outer walls to clip Wall Breakers / Super WBs
       const bCand = [];
@@ -3217,36 +3383,51 @@
           const thD = Math.hypot(x - thX, y - thY);
           const pkAD = Math.hypot(x - peakAirX, y - peakAirY);
 
-          // Air Bombs: splash vs Balloons/Minions — keep AWAY from outer AD/edge SAM lines!
-          if (spD <= 4.5 && distEdge >= 4) {
-            let score = dps * 0.16 + airDps * (isDps ? 0.34 : 0.18) + (adD >= 2.8 ? 140 : -90) - spD * 30 + rA() * 90;
-            if (isBait) score += rightBottomBias(x, y) * 240;
+          // Air Bombs: 4–5 tightly grouped near CORE multi-splash defenses (NEVER in corners!)
+          // One-shots Healers & LavaLoon Balloons simultaneously.
+          const cDist = cornerDistOf(x, y, 1);
+          const msD = nearDefDist(x, y, 1, isMultiSplash);
+          if (spD <= 4.5 && distEdge >= 6 && cDist >= 9 && !inNullArea(x, y, 1)) {
+            let score = Math.max(0, 320 - msD * 50) + Math.max(0, 260 - Math.hypot(x - 22, y - 22) * 16)
+              + airDps * (isLalo ? 0.40 : isDps ? 0.30 : 0.20) + (adD >= 2.8 ? 140 : -90) + rA() * 75;
+            if (isBait) score += rightBottomBias(x, y) * 200;
             if (aIdea.id === "tt-air-hub" && ttD <= 4.2) score += 320;
             if (aIdea.id === "giga-air" && ggD <= 4.8) score += 300;
             if (aIdea.id === "sweeper-cf" && swD <= 5.0) score += 260;
-            if (aIdea.id === "th-lalo") score += Math.max(0, 260 - thD * 32);
-            if (isDps) score += Math.max(0, 280 - pkAD * 28) + (ttD <= 4.8 ? 180 : 0);
+            if (isLalo || aIdea.id === "th-lalo") score += Math.max(0, 280 - thD * 28);
+            if (isTome && Math.hypot(x - peakX, y - peakY) < 5.0) score -= 220;
             abCand.push({ x, y, score });
           }
 
-          // Seeking Air Mines: >=5 housing space (Healers, Siege, Heroes, Pets) on outer air approaches!
-          if (distEdge >= 3 && adD >= 1.2 && adD <= 6.2) {
-            let score = airDps * (isDps ? 0.32 : 0.2) + (distEdge <= 10 ? 150 : 0) + (adD <= 3.8 ? 110 : 0) + rA() * 100;
-            if (isBait) score += rightBottomBias(x, y) * (aIdea.id === "healer-sam" ? 390 : 280);
-            if (aIdea.id === "tt-air-hub" && ttD <= 5.0) score += 220;
+          // Seeking Air Mines: strictly SPACED 1-by-1 (no wasting 2-3 mines on one Balloon!)
+          if (distEdge >= 3 && adD >= 1.2 && adD <= 7.5 && !inNullArea(x, y, 1)) {
+            let score = airDps * (isDps ? 0.30 : 0.18) + (distEdge <= 11 ? 150 : 0) + (adD <= 4.0 ? 110 : 0) + rA() * 90;
+            if (isBait) score += rightBottomBias(x, y) * (aIdea.id === "healer-sam" ? 360 : 250);
+            if (isDragons) score += (distEdge >= 7 ? 240 : -120) + airDps * 0.22; // deep core vs Dragons/Dragon Riders
+            if (isQC) score += (distEdge <= 8 ? 260 : 0) + Math.max(0, 140 - adD * 22); // outer QC Healer snipers
+            if (isBlimp) score += Math.max(0, 280 - thD * 24);
+            if (isZap && adD < 3.5) score -= 260;
+            if (aIdea.id === "tt-air-hub" && ttD <= 5.0) score += 180;
             if (aIdea.id === "sweeper-cf" && swD > 5.0) score += 180;
-            if (aIdea.id === "th-lalo") score += Math.max(0, 220 - thD * 25);
+            if (isLalo || aIdea.id === "th-lalo") score += Math.max(0, 200 - thD * 22);
             samCand.push({ x, y, score });
           }
         }
       }
-      const stackAB = isBait || isDps;
-      pickFrom(abCand, "air-bomb", 1, cap("air-bomb", 8), stackAB ? 1.1 : 3.4,
-        isDps ? "Peak-DPS Air Bomb stack" : isBait ? "Stacked red-AB burst" : "Anti-balloon splash",
-        { clusterStack: stackAB, quadSpread: !stackAB, anchorRef: aIdea.id === "tt-air-hub" ? ttAnchor : (aIdea.id === "giga-air" ? ggAnchor : null), maxAnchorDist: 3.4 });
-      pickFrom(samCand, "seeking-air-mine", 1, cap("seeking-air-mine", 9), isBait ? 2.2 : 3.6,
-        isBait ? "Outer Healer/Siege SAM" : isDps ? "High-DPS air sniper" : "AD / quadrant SAM",
-        { quadSpread: !isDps && !isBait });
+      // Cluster 4–5 Air Bombs tightly around core splash to erase Healers/LavaLoon; keep rest near secondary splash!
+      const abTotal = cap("air-bomb", 8);
+      const abPack = Math.min(5, abTotal);
+      pickFrom(abCand, "air-bomb", 1, abPack, 1.05,
+        "Core splash AB pack (Healers/LavaLoon)",
+        { clusterStack: true, anchorRef: aIdea.id === "tt-air-hub" ? ttAnchor : (aIdea.id === "giga-air" ? ggAnchor : null), maxAnchorDist: 2.8 });
+      if (abTotal > abPack) {
+        pickFrom(abCand, "air-bomb", 1, abTotal - abPack, 2.8,
+          "Secondary splash Air Bomb", { quadSpread: false });
+      }
+      // Seeking Air Mines: strictly spaced ≥ 3.2 tiles apart so 2-3 never lock onto a single Balloon!
+      pickFrom(samCand, "seeking-air-mine", 1, cap("seeking-air-mine", 9), 3.4,
+        "Spaced SAM (1 per Balloon/Healer/Siege)",
+        { quadSpread: isLalo });
     }
     return suggestions;
   }
@@ -3256,9 +3437,8 @@
     if (!panel) return;
     panel.classList.toggle("open", state.showAiTraps);
     if (!state.showAiTraps) return;
-    document.getElementById("btnAiModeDps").classList.toggle("active", state.aiTrapMode === "dps");
-    document.getElementById("btnAiModeBait").classList.toggle("active", state.aiTrapMode === "bait");
-    document.getElementById("btnAiModeNormal").classList.toggle("active", state.aiTrapMode === "normal");
+    const presetEl = document.getElementById("aiTrapPreset");
+    if (presetEl) presetEl.value = state.aiTrapMode;
     const banner = document.getElementById("aiIdeaBanner");
     if (banner) banner.innerHTML = state.aiIdeaNote || "";
     const counts = {};
@@ -3267,11 +3447,21 @@
       counts[s.defId] = (counts[s.defId] || 0) + 1;
       if (s.defId === "skeleton-trap") { if (s.mode === "air") skA++; else skG++; }
     }
-    const modeNote = state.aiTrapMode === "dps"
-      ? "Uses live heatmap: 3–4 Springs hug the highest-DPS compartment + Tornado/Giga/GB kill box."
-      : state.aiTrapMode === "bait"
-        ? "Biases right-to-bottom entries, stacks red ABs away from outer SAMs, pairs TT + Giga Bomb."
-        : "Balanced spread across all 4 quadrants with core Tornado & visible Giga Bomb.";
+    const modeNotes = {
+      bait:    "Core 4–5× AB pack (Healers/LavaLoon), spaced SAMs (≥3.4t), no corner ABs or null areas.",
+      dps:     "RC Charge counter: 5 Springs + 4 Ground Skel inside high-DPS core. No null-wall traps.",
+      tome:    "Anti-Eternal Tome: heavy GBs placed 6–13t past peak pop zone + core 5× AB pack.",
+      normal:  "Anti-LavaLoon: 5× core splash AB pack, 3 Air Skel traps, spaced SAMs (no multi-hit).",
+      root:    "Anti-Root Rider: Tornado + 5 Springs choke + multi-splash GBs behind breaches.",
+      dragons: "Anti-Dragon Spam: deep core SAMs (≥7t inside), 4 Air Skel, ABs away from ADs.",
+      hog:     "Anti-Super Hog: Double-GB pairs, backend Springs, 4 Ground Skel.",
+      blimp:   "Anti-Blimp / SArch: TH kill-box with Tornado + Giga + stacked GB/AB + TH SAMs.",
+      yeti:    "Anti-Yeti / Smash: 5 core Springs, 4 Ground Skel, outer SWB Small Bombs.",
+      qc:      "Anti-Queen Charge: outer Healer-snipe SAMs, Ground Skel near key DPS.",
+      zap:     "Anti-Zap / Quake: spreads traps away from AD/IT Lightning clumps.",
+      quad:    "Balanced 4-quadrant spread with core splash AB pack & spaced SAMs."
+    };
+    const modeNote = modeNotes[state.aiTrapMode] || modeNotes.bait;
     document.getElementById("aiTrapsSummary").textContent =
       `${state.aiTrapSuggestions.length} traps · ${modeNote}`;
     const colors = {
@@ -3295,6 +3485,7 @@
   document.getElementById("btnAutoTraps").onclick = () => {
     state.showAiTraps = !state.showAiTraps;
     if (state.showAiTraps) {
+      closeOtherBottomPanels("traps");
       state.aiTrapSuggestions = computeAiTrapSuggestions("both");
       toast(`AI Traps (${state.aiTrapMode.toUpperCase()}): ${state.aiTrapSuggestions.length} spots`, 2600);
     }
@@ -3302,27 +3493,16 @@
     renderAiTrapsPanel();
     render();
   };
-  document.getElementById("btnAiModeDps").onclick = () => {
-    state.aiTrapMode = "dps";
-    state.aiTrapSuggestions = computeAiTrapSuggestions("both");
-    renderAiTrapsPanel();
-    render();
-    toast("DPS + Heatmap mode: packed around peak DPS");
-  };
-  document.getElementById("btnAiModeBait").onclick = () => {
-    state.aiTrapMode = "bait";
-    state.aiTrapSuggestions = computeAiTrapSuggestions("both");
-    renderAiTrapsPanel();
-    render();
-    toast("Bait mode: right-to-bottom + TT/Giga combo");
-  };
-  document.getElementById("btnAiModeNormal").onclick = () => {
-    state.aiTrapMode = "normal";
-    state.aiTrapSuggestions = computeAiTrapSuggestions("both");
-    renderAiTrapsPanel();
-    render();
-    toast("Normal mode: balanced 4-quadrant spread");
-  };
+  const aiTrapPreset = document.getElementById("aiTrapPreset");
+  if (aiTrapPreset) {
+    aiTrapPreset.onchange = () => {
+      state.aiTrapMode = aiTrapPreset.value;
+      state.aiTrapSuggestions = computeAiTrapSuggestions("both");
+      renderAiTrapsPanel();
+      render();
+      toast(`AI Traps: ${aiTrapPreset.options[aiTrapPreset.selectedIndex].text}`);
+    };
+  }
   document.getElementById("btnRerollGround").onclick = () => {
     state.aiGroundSeed += 1;
     state.aiTrapSuggestions = computeAiTrapSuggestions("ground");
@@ -3363,6 +3543,239 @@
     render();
     toast(`Applied ${state.aiTrapSuggestions.length} AI traps! (⌘Z to undo)`);
   };
+
+  // --- Hidden Tesla Strategy Helper (Anti-Fireball, Edge Re-Route, Tesla Farm, Flame Flinger) ---
+  function computeAiTeslaSuggestions() {
+    const mode = state.aiTeslaMode || "fireball";
+    const seed = state.aiTeslaSeed || 0;
+    const maxTeslas = (window.getMaxCountsForTH ? window.getMaxCountsForTH(state.th)["hidden-tesla"] : 5) || 5;
+    const occ = new Set();
+    const highValue = [];
+    let thItem = null;
+    for (const it of state.items) {
+      if (it.defId === "hidden-tesla") continue; // allow relocating existing teslas
+      const d = DEFS[it.defId];
+      if (!d) continue;
+      for (let dx = 0; dx < d.size; dx++) {
+        for (let dy = 0; dy < d.size; dy++) {
+          occ.add(`${it.x + dx},${it.y + dy}`);
+        }
+      }
+      if (it.defId === "town-hall") thItem = it;
+      if (["monolith", "scattershot", "inferno-tower", "eagle-artillery", "revenge-tower", "firespitter", "spell-tower", "multi-gear-tower", "x-bow"].includes(it.defId)) {
+        highValue.push({ cx: it.x + d.size / 2, cy: it.y + d.size / 2, defId: it.defId });
+      }
+    }
+    const free2x2 = [];
+    for (let y = 0; y <= GRID - 2; y++) {
+      for (let x = 0; x <= GRID - 2; x++) {
+        if (occ.has(`${x},${y}`) || occ.has(`${x + 1},${y}`) || occ.has(`${x},${y + 1}`) || occ.has(`${x + 1},${y + 1}`)) continue;
+        const edgeDist = Math.min(x, y, GRID - 2 - x, GRID - 2 - y);
+        const cornerDist = Math.min(
+          Math.hypot(x, y), Math.hypot(GRID - 2 - x, y),
+          Math.hypot(x, GRID - 2 - y), Math.hypot(GRID - 2 - x, GRID - 2 - y)
+        );
+        const thDist = thItem ? Math.hypot((x + 1) - (thItem.x + 2), (y + 1) - (thItem.y + 2)) : Math.hypot(x + 1 - 22, y + 1 - 22);
+        const hvDist = highValue.length ? Math.min(...highValue.map(v => Math.hypot((x + 1) - v.cx, (y + 1) - v.cy))) : 10;
+        const centerDist = Math.hypot(x + 1 - 22, y + 1 - 22);
+        // Count nearby walls/buildings (prefer snug 2x2 pockets that don't widen spawn holes!)
+        let neighbors = 0;
+        for (let nx = x - 1; nx <= x + 2; nx++) {
+          for (let ny = y - 1; ny <= y + 2; ny++) {
+            if (nx >= x && nx <= x + 1 && ny >= y && ny <= y + 1) continue;
+            if (occ.has(`${nx},${ny}`)) neighbors++;
+          }
+        }
+        // Subtle deterministic jitter for Variant re-rolls
+        const hash = Math.sin((x * 127.1 + y * 311.7 + seed * 74.7)) * 43758.5453;
+        const jitter = (hash - Math.floor(hash)) * 0.6;
+        free2x2.push({ x, y, edgeDist, cornerDist, thDist, hvDist, centerDist, neighbors, jitter });
+      }
+    }
+
+    // Never auto-pick extreme corners (vulnerable to Backpack + Giant Arrow loophole)
+    const noCorner = free2x2.filter(c => c.cornerDist >= 6);
+    const pool = noCorner.length >= maxTeslas ? noCorner : free2x2;
+
+    if (mode === "fireball") {
+      pool.sort((a, b) => {
+        const sa = Math.abs(a.hvDist - 4.2) * 2.2 - a.neighbors * 0.15 + (a.edgeDist < 2 ? 4 : 0) + a.jitter;
+        const sb = Math.abs(b.hvDist - 4.2) * 2.2 - b.neighbors * 0.15 + (b.edgeDist < 2 ? 4 : 0) + b.jitter;
+        return sa - sb;
+      });
+    } else if (mode === "reroute") {
+      pool.sort((a, b) => {
+        const sa = Math.abs(a.edgeDist - 3.0) * 2.4 - a.cornerDist * 0.25 - a.neighbors * 0.1 + a.jitter;
+        const sb = Math.abs(b.edgeDist - 3.0) * 2.4 - b.cornerDist * 0.25 - b.neighbors * 0.1 + b.jitter;
+        return sa - sb;
+      });
+    } else if (mode === "farm") {
+      const anchors = pool.filter(c => c.thDist >= 2 && c.thDist <= 8);
+      const pickPool = anchors.length ? anchors : pool;
+      const anchor = pickPool[seed % Math.min(pickPool.length, 6)] || { x: 22, y: 22 };
+      pool.sort((a, b) => (Math.hypot(a.x - anchor.x, a.y - anchor.y) + a.jitter * 0.25) - (Math.hypot(b.x - anchor.x, b.y - anchor.y) + b.jitter * 0.25));
+    } else if (mode === "flankfarm") {
+      const anchors = pool.filter(c => c.thDist >= 10 && c.thDist <= 18 && c.edgeDist >= 2 && c.edgeDist <= 8);
+      const pickPool = anchors.length ? anchors : pool;
+      const anchor = pickPool[seed % Math.min(pickPool.length, 8)] || { x: 10, y: 30 };
+      pool.sort((a, b) => (Math.hypot(a.x - anchor.x, a.y - anchor.y) + a.jitter * 0.25) - (Math.hypot(b.x - anchor.x, b.y - anchor.y) + b.jitter * 0.25));
+    } else if (mode === "blimp") {
+      // Cluster directly along likely Battle Blimp entry path into the TH/core
+      pool.sort((a, b) => {
+        const sa = Math.abs(a.thDist - 5.0) * 2.0 + Math.abs(a.centerDist - 8.0) * 0.5 + a.jitter;
+        const sb = Math.abs(b.thDist - 5.0) * 2.0 + Math.abs(b.centerDist - 8.0) * 0.5 + b.jitter;
+        return sa - sb;
+      });
+    } else if (mode === "funnel") {
+      // Tight wall-gap pockets & outer seams (high neighbor count!) to split troop/hero funnels
+      pool.sort((a, b) => (b.neighbors * 1.4 - Math.abs(b.edgeDist - 4.5) * 0.8 + b.jitter) - (a.neighbors * 1.4 - Math.abs(a.edgeDist - 4.5) * 0.8 + a.jitter));
+    } else if (mode === "flinger") {
+      pool.sort((a, b) => {
+        const sa = Math.abs(a.edgeDist - 2.0) * 2.5 - Math.min(a.hvDist, 10) * 0.35 + (a.cornerDist < 6 ? 6 : 0) + a.jitter;
+        const sb = Math.abs(b.edgeDist - 2.0) * 2.5 - Math.min(b.hvDist, 10) * 0.35 + (b.cornerDist < 6 ? 6 : 0) + b.jitter;
+        return sa - sb;
+      });
+    }
+
+    const chosen = [];
+    if (mode === "split") {
+      // Pro TH18/TH19 standard: 3-Tesla mini-farm near core + 2 floating Fireball/pathing bait Teslas
+      const coreAnchors = pool.filter(c => c.thDist >= 3 && c.thDist <= 10);
+      const anchor = (coreAnchors.length ? coreAnchors : pool)[seed % Math.min(Math.max(1, coreAnchors.length || pool.length), 6)] || { x: 22, y: 22 };
+      const byAnchor = pool.slice().sort((a, b) => Math.hypot(a.x - anchor.x, a.y - anchor.y) - Math.hypot(b.x - anchor.x, b.y - anchor.y));
+      for (const c of byAnchor) {
+        if (chosen.length >= Math.min(3, maxTeslas)) break;
+        if (chosen.some(p => Math.abs(p.x - c.x) < 2 && Math.abs(p.y - c.y) < 2)) continue;
+        chosen.push({ x: c.x, y: c.y });
+      }
+      const byBait = pool.slice().sort((a, b) => (Math.abs(a.hvDist - 4.5) * 2.0 - Math.min(a.edgeDist, 8) * 0.2 + a.jitter) - (Math.abs(b.hvDist - 4.5) * 2.0 - Math.min(b.edgeDist, 8) * 0.2 + b.jitter));
+      for (const c of byBait) {
+        if (chosen.length >= maxTeslas) break;
+        if (chosen.some(p => Math.hypot(p.x - c.x, p.y - c.y) < 7.0)) continue;
+        chosen.push({ x: c.x, y: c.y });
+      }
+    } else {
+      const minSep = (mode === "farm" || mode === "flankfarm" || mode === "blimp") ? 2.0 : 5.5;
+      for (const c of pool) {
+        if (chosen.length >= maxTeslas) break;
+        if (chosen.some(p => Math.abs(p.x - c.x) < 2 && Math.abs(p.y - c.y) < 2)) continue;
+        if (chosen.some(p => Math.hypot(p.x - c.x, p.y - c.y) < minSep)) continue;
+        chosen.push({ x: c.x, y: c.y });
+      }
+    }
+    // Backfill if strict separation left fewer than maxTeslas
+    if (chosen.length < maxTeslas) {
+      for (const c of pool) {
+        if (chosen.length >= maxTeslas) break;
+        if (chosen.some(p => Math.abs(p.x - c.x) < 2 && Math.abs(p.y - c.y) < 2)) continue;
+        chosen.push({ x: c.x, y: c.y });
+      }
+    }
+    // Pick up to 3 extra "dummy" 2x2 decoy spots so attackers can't read real Tesla locations
+    const decoys = [];
+    for (const c of pool) {
+      if (decoys.length >= 3) break;
+      if (chosen.some(p => Math.abs(p.x - c.x) < 2 && Math.abs(p.y - c.y) < 2)) continue;
+      if (decoys.some(p => Math.hypot(p.x - c.x, p.y - c.y) < 5)) continue;
+      if (c.neighbors >= 5) decoys.push({ x: c.x, y: c.y });
+    }
+    return { chosen, decoys };
+  }
+
+  function renderAiTeslasPanel() {
+    const panel = document.getElementById("aiTeslasPanel");
+    if (!panel) return;
+    panel.classList.toggle("open", state.showAiTeslas);
+    if (!state.showAiTeslas) return;
+    const presetEl = document.getElementById("aiTeslaPreset");
+    if (presetEl) presetEl.value = state.aiTeslaMode;
+    const banners = {
+      fireball:  "Anti-Fireball Bait · offsets Teslas ~3–5t from key defenses",
+      reroute:   "Edge Re-Route · pulls Hogs/Loons/RRs along the perimeter",
+      farm:      "Tesla Farm (TH Core) · burst DPS + Blimp shredder",
+      flankfarm: "Tesla Farm (Flank) · surprise outer-flank hero killer",
+      split:     "Split (3 Farm + 2 Bait) · pro TH18/TH19 standard",
+      flinger:   "Flame Flinger Trap · pops early on outer deploy flanks",
+      blimp:     "Blimp Intercept · guards the TH/core Blimp flight lane",
+      funnel:    "Funnel / Gap Trap · snug wall pockets to split heroes"
+    };
+    const tips = {
+      fireball:  "Use dummy (?) 2×2 gaps so Warden Fireball value is unpredictable. Keep Teslas staggered off core clumps.",
+      reroute:   "Avoid extreme corner Teslas — Backpack + Giant Arrow clears them cheaply for free value.",
+      farm:      "Tuck Spring Traps between farm tiles. Remember Teslas do NOT expand your no-spawn zone.",
+      flankfarm: "Great on anti-3 bases to instantly ruin a Queen Charge or Root Rider entry on the blind flank.",
+      split:     "Combines 3-Tesla point-DPS burst near the core with 2 floating Teslas that disrupt pathing & Fireball.",
+      flinger:   "Place on low-DPS flanks where attackers drop Flame Flingers. Move upgrading Teslas so they stay hidden.",
+      blimp:     "Pair with Tornado Trap & Air Bombs/GBs near the TH to shred Super Archer / Yeti Blimp payloads.",
+      funnel:    "A sudden pop-up Tesla inside an inviting wall gap splits armies and forces early abilities."
+    };
+    // Warn if any CURRENT Tesla on board is in an exposed corner
+    const cornerWarn = state.items.filter(it => it.defId === "hidden-tesla" &&
+      Math.min(Math.hypot(it.x, it.y), Math.hypot(GRID - 2 - it.x, it.y), Math.hypot(it.x, GRID - 2 - it.y), Math.hypot(GRID - 2 - it.x, GRID - 2 - it.y)) < 6).length;
+    document.getElementById("aiTeslaBanner").textContent = banners[state.aiTeslaMode] || "";
+    document.getElementById("aiTeslaSummary").innerHTML =
+      `${state.aiTeslaSuggestions.length} Tesla spots (cyan <strong>HT</strong>) · ${state.aiTeslaDecoys.length} dummy 2×2 decoy spots (<strong>?</strong>)` +
+      (cornerWarn ? `<br><span style="color:#fbbf24">⚠ ${cornerWarn} current Tesla(s) near a corner (vulnerable to Backpack+Arrow).</span>` : "");
+    document.getElementById("aiTeslaTips").textContent = tips[state.aiTeslaMode] || "";
+  }
+
+  const btnAutoTeslas = document.getElementById("btnAutoTeslas");
+  if (btnAutoTeslas) {
+    btnAutoTeslas.onclick = () => {
+      state.showAiTeslas = !state.showAiTeslas;
+      if (state.showAiTeslas) {
+        closeOtherBottomPanels("teslas");
+        const res = computeAiTeslaSuggestions();
+        state.aiTeslaSuggestions = res.chosen;
+        state.aiTeslaDecoys = res.decoys;
+      }
+      btnAutoTeslas.classList.toggle("active-green", state.showAiTeslas);
+      renderAiTeslasPanel();
+      render();
+    };
+    document.getElementById("btnCloseAiTeslas").onclick = () => {
+      state.showAiTeslas = false;
+      btnAutoTeslas.classList.remove("active-green");
+      renderAiTeslasPanel();
+      render();
+    };
+    const aiTeslaPreset = document.getElementById("aiTeslaPreset");
+    if (aiTeslaPreset) {
+      aiTeslaPreset.onchange = () => {
+        state.aiTeslaMode = aiTeslaPreset.value;
+        state.aiTeslaSeed = 0;
+        const res = computeAiTeslaSuggestions();
+        state.aiTeslaSuggestions = res.chosen;
+        state.aiTeslaDecoys = res.decoys;
+        renderAiTeslasPanel();
+        render();
+        toast(`Teslas: ${aiTeslaPreset.options[aiTeslaPreset.selectedIndex].text}`);
+      };
+    }
+    document.getElementById("btnRerollTeslas").onclick = () => {
+      state.aiTeslaSeed += 1;
+      const res = computeAiTeslaSuggestions();
+      state.aiTeslaSuggestions = res.chosen;
+      state.aiTeslaDecoys = res.decoys;
+      renderAiTeslasPanel();
+      render();
+    };
+    document.getElementById("btnApplyAiTeslas").onclick = () => {
+      if (!state.aiTeslaSuggestions.length) return;
+      pushUndo();
+      state.items = state.items.filter(it => it.defId !== "hidden-tesla");
+      for (const s of state.aiTeslaSuggestions) {
+        state.items.push({ id: nextId++, defId: "hidden-tesla", x: s.x, y: s.y });
+      }
+      state.showAiTeslas = false;
+      heatmapDirty = true;
+      btnAutoTeslas.classList.remove("active-green");
+      renderAiTeslasPanel();
+      syncUI();
+      render();
+      toast(`Placed ${state.aiTeslaSuggestions.length} Hidden Teslas (${state.aiTeslaMode})! (⌘Z to undo)`);
+    };
+  }
 
   document.getElementById("btnZoomIn").onclick = () => zoomAt(1.2);
   document.getElementById("btnZoomOut").onclick = () => zoomAt(1 / 1.2);
@@ -3416,14 +3829,16 @@
   }
   function writeSaves(list) { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
 
+  const LAST_BASE_KEY = "coc_last_saved_base_v1";
   function saveCurrentBase() {
     const saves = readSaves();
     const obj = buildExportObj();
     obj.savedAt = new Date().toLocaleString();
     const existing = saves.findIndex(s => s.name === obj.name);
-    if (existing >= 0) saves[existing] = obj;
-    else saves.unshift(obj);
+    if (existing >= 0) saves.splice(existing, 1);
+    saves.unshift(obj);
     writeSaves(saves.slice(0, 20));
+    try { localStorage.setItem(LAST_BASE_KEY, obj.name); } catch {}
     markSaved();
     toast(`Saved "${obj.name}"`);
   }
@@ -4127,7 +4542,17 @@
   if (homeGoofyInput) homeGoofyInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); loadGoofyFromHome(); } });
 
   // --- Boot ---
-  if (window.SAMPLE_BASE) loadLayoutObj(window.SAMPLE_BASE);
+  // Prefer the latest saved version from localStorage (so saving "+204" or any base persists across refreshes!)
+  (() => {
+    const saves = readSaves();
+    let last = null;
+    try { last = localStorage.getItem(LAST_BASE_KEY); } catch {}
+    const savedMatch = (last && saves.find(s => s.name === last))
+      || (window.SAMPLE_BASE && saves.find(s => s.name === window.SAMPLE_BASE.name))
+      || null;
+    if (savedMatch) loadLayoutObj(savedMatch);
+    else if (window.SAMPLE_BASE) loadLayoutObj(window.SAMPLE_BASE);
+  })();
   resize();
   fitCamera();
   render();

@@ -1516,9 +1516,12 @@ def cmd_run(args):
             r = max(4, int(it["size"] * g.tile_px * 0.35))
 
             # Fast batched drag for walls AND repeated building/trap stacks (1 screenshot per batch!)
+            # Keep 4x4 buildings (e.g. Army Camp) and bottom-edge items (y > 700) single-verified
+            # with tray_badge_diff so they never suffer silent bounce-back misses!
             is_wall = it["category"] == "wall"
             batch_limit = int(cfg.get("wall_drag_batch", 16)) if is_wall else int(cfg.get("stack_drag_batch", 4))
-            if use_mode == "drag" and batch_limit > 1 and len(todo[def_id]) > 1 and not args.mock:
+            force_single = (not is_wall) and (it.get("size", 1) >= 4 or p_tile[1] > 700)
+            if use_mode == "drag" and batch_limit > 1 and not force_single and len(todo[def_id]) > 1 and not args.mock:
                 # Only batch lower-edge walls (y > 740, where Select Row/Remove bar sits at y=773..955)
                 # with ONE popup dismissal before & after the batch — keeps all 350 walls blazing fast!
                 candidates = []
@@ -1528,6 +1531,8 @@ def cmd_run(args):
                     if wp is None:
                         continue
                     if is_wall and ((wp[0][1] > 740) != in_bottom):
+                        continue
+                    if (not is_wall) and (w_it.get("size", 1) >= 4 or wp[0][1] > 700):
                         continue
                     candidates.append((w_it, wp))
                     if len(candidates) >= batch_limit:
@@ -1549,7 +1554,7 @@ def cmd_run(args):
                 if in_bottom:
                     dev.tap(420, 300, settle_ms=140)
                 img = dev.screenshot()
-                wall_thr = max(2.8, cfg["change_threshold"] * 0.65) if is_wall else cfg["change_threshold"]
+                wall_thr = max(3.8, cfg["change_threshold"] * 0.85) if is_wall else cfg["change_threshold"]
                 placed_any = 0
                 for w_it, (wt, _wd) in candidates:
                     rr = max(4, int(w_it["size"] * g.tile_px * 0.35))
@@ -1710,8 +1715,9 @@ def cmd_run(args):
             offsets = neighbor_offsets if it["category"] != "wall" else [(0, 0)]
             placed_retry = False
             sz = it.get("size", 1)
+            # Single-item retry with popup dismissal; walls use stricter threshold to avoid bounce false positives
             rr = max(4, int(sz * grids[view].tile_px * 0.35))
-            thr = max(2.8, cfg["change_threshold"] * 0.65) if it["category"] == "wall" else cfg["change_threshold"]
+            thr = max(4.0, cfg["change_threshold"] * 0.88) if it["category"] == "wall" else cfg["change_threshold"]
             for ox_t, oy_t in offsets:
                 nx, ny = it["x"] + ox_t, it["y"] + oy_t
                 if nx < 0 or ny < 0 or nx + sz > 44 or ny + sz > 44:
@@ -1753,6 +1759,19 @@ def cmd_run(args):
         failed = still_failed
 
     print()
+    tier_counts = {0: [0, 0], 1: [0, 0], 2: [0, 0]}
+    done_set = set(st["done"])
+    for it in all_items:
+        t = item_tier(it)
+        tier_counts[t][1] += 1
+        if item_key(it) in done_set:
+            tier_counts[t][0] += 1
+    print(
+        f"Summary ({(time.time() - t0)/60:.1f} min): "
+        f"Buildings {tier_counts[0][0]}/{tier_counts[0][1]} · "
+        f"Traps {tier_counts[1][0]}/{tier_counts[1][1]} · "
+        f"Walls {tier_counts[2][0]}/{tier_counts[2][1]}"
+    )
     if failed:
         Path("failed.json").write_text(json.dumps(failed, indent=1))
         print(f"{len(failed)} items could not be placed (saved to failed.json).")

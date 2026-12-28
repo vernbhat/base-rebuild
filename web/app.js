@@ -31,6 +31,7 @@
     locked: false,
     showSprites: true,
     showPlaced: false,
+    cycleFinder: { defId: null, idx: -1 },
     th19Variant: "archer", // archer (default pink) | barbarian | wizard | none
     craftedVariant: "hero-hunter", // hero-hunter | hot-candle | cake-a-pult
     levelOverrides: {}, // defId -> chosen sprite level index/lv
@@ -988,11 +989,15 @@
       };
       if (it.mode != null) out.mode = it.mode;
       else if (it.defId === "spell-tower") out.mode = "rage";
+      else if (it.defId === "multi-gear-tower") out.mode = "long";
       else if (it.defId === "town-hall" && state.th >= 19) out.mode = state.th19Variant;
       else if (it.defId === "crafting-station") out.mode = state.craftedVariant;
       if (it.angle != null) {
         out.facing = it.angle;
         out.rotation = it.angle;
+      } else if (it.defId === "firespitter") {
+        out.facing = 0;
+        out.rotation = 0;
       }
       if (it.lv != null) out.level = it.lv;
       return out;
@@ -2559,7 +2564,7 @@
             ? `<span class="bldg-icon"><img src="${sp.url}" alt="" loading="lazy" /></span>`
             : `<span class="bldg-icon" style="background:${item.d.color}">${item.d.abbr}</span>`;
           html += `
-            <div class="bldg-item ${sel ? "selected" : ""} ${item.left === 0 ? "done" : ""}" data-def="${item.id}">
+            <div class="bldg-item ${sel ? "selected" : ""} ${item.left === 0 ? "done" : ""}" data-def="${item.id}"${item.left === 0 && item.placed > 0 ? ` title="Click to cycle through placed ${item.d.name} (${item.placed})"` : ""}>
               <div class="bldg-left">
                 ${iconHtml}
                 <div style="min-width:0">
@@ -2575,8 +2580,40 @@
     paletteList.innerHTML = html;
     paletteList.querySelectorAll("[data-def]").forEach(el => {
       el.addEventListener("click", () => {
+        const defId = el.dataset.def;
+        const d = DEFS[defId];
+        const max = maxMap[defId] || 0;
+        const matches = state.items
+          .filter(it => it.defId === defId)
+          .sort((a, b) => (a.y - b.y) || (a.x - b.x));
+        // When all copies are already placed, clicking cycles circularly through every placed instance!
+        if (matches.length > 0 && matches.length >= max) {
+          if (state.cycleFinder.defId === defId) {
+            state.cycleFinder.idx = (state.cycleFinder.idx + 1) % matches.length;
+          } else {
+            state.cycleFinder = { defId, idx: 0 };
+          }
+          const target = matches[state.cycleFinder.idx];
+          state.tool = "select";
+          state.placeDefId = null;
+          state.selected.clear();
+          state.selected.add(target.id);
+          // Smoothly bring target into view if it's currently near or outside the canvas edge
+          const sz = d ? d.size : 1;
+          const p = tileToScreen(target.x + sz / 2, target.y + sz / 2);
+          const pad = 70;
+          if (p.x < pad || p.x > canvas.clientWidth - pad || p.y < pad || p.y > canvas.clientHeight - pad) {
+            state.camX += (canvas.clientWidth / 2 - p.x);
+            state.camY += (canvas.clientHeight / 2 - p.y);
+          }
+          toast(`${d ? d.name : defId} ${state.cycleFinder.idx + 1}/${matches.length} (${target.x}, ${target.y})`, 1800);
+          syncUI();
+          render();
+          return;
+        }
+        state.cycleFinder = { defId: null, idx: -1 };
         state.tool = "place";
-        state.placeDefId = el.dataset.def;
+        state.placeDefId = defId;
         state.selected.clear();
         syncUI();
       });

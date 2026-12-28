@@ -96,12 +96,18 @@ def fetch(url_or_slug: str, force_refresh_defs: bool = False) -> dict:
         elif b["defId"] == "spell-tower":
             # Goofy Goblins omits default Spell Tower mode (Rage); emit explicitly so configure_modes enforces it.
             item["mode"] = "rage"
+        elif b["defId"] == "multi-gear-tower":
+            # Goofy Goblins omits default Multi-Gear mode (Long Range).
+            item["mode"] = "long"
         if "facing" in b and b["facing"] is not None:
             item["facing"] = b["facing"]
             item["rotation"] = b["facing"]
         elif "rotation" in b and b["rotation"] is not None:
             item["facing"] = b["rotation"]
             item["rotation"] = b["rotation"]
+        elif b["defId"] == "firespitter":
+            item["facing"] = 0
+            item["rotation"] = 0
         if "level" in b and b["level"] is not None:
             item["level"] = b["level"]
         items.append(item)

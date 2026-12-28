@@ -475,19 +475,18 @@ def _target_screen_unit(g, cx, cy, angle_deg):
 def _measure_cone_dir(unselected_bgr, selected_bgr, center_xy, tile_px):
     """Measure exact facing unit vector of the live CoC selection range cone.
 
-    Uses (selected - unselected) brightness delta in an outer ring around the building,
-    excluding the building's own square, green arrows, bottom action bar, and side panel.
-    Works across all levels, sceneries, and both Air Sweeper (8x45°) and Firespitter (4x90°).
-    Returns (unit_xy, pixel_count) or (None, 0) if no cone is visible.
+    Uses 16-wedge (22.5°) angular brightness histogram on (selected - unselected)
+    in an outer annulus (r_in = 3.8 tiles clears the bright white building title label!).
+    A 360° range ring cancels equally across all wedges, isolating only the directional cone.
     """
     h, w = selected_bgr.shape[:2]
     cx, cy = float(center_xy[0]), float(center_xy[1])
-    # Brightness increase from translucent white/orange/blue selection cone
     u_g = cv2.cvtColor(unselected_bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
     s_g = cv2.cvtColor(selected_bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
     diff = s_g - u_g
-    r_in = max(22.0, tile_px * 2.6)
-    r_out = max(90.0, tile_px * 13.5)
+    # Start outside the building body + floating "Firespitter Level 3" label directly above (270°)
+    r_in = max(52.0, tile_px * 3.8)
+    r_out = max(130.0, tile_px * 13.5)
 
     x1, x2 = max(0, int(cx - r_out)), min(int(w * 0.78), int(cx + r_out))
     y1, y2 = max(0, int(cy - r_out)), min(int(h * 0.62), int(cy + r_out))
@@ -498,22 +497,33 @@ def _measure_cone_dir(unselected_bgr, selected_bgr, center_xy, tile_px):
     dx, dy = xs - cx, ys - cy
     dist = np.hypot(dx, dy)
     roi_d = diff[y1:y2, x1:x2]
-    # Cone pixels brighten consistently (+10..+95 gray levels) inside the annulus
-    mask = (dist >= r_in) & (dist <= r_out) & (roi_d >= 12.0) & (roi_d <= 95.0)
+    mask = (dist >= r_in) & (dist <= r_out) & (roi_d >= 10.0) & (roi_d <= 95.0)
     cnt = int(mask.sum())
     if cnt < 120:
         return None, cnt
-    weights = roi_d[mask]
-    vx = float(np.sum(weights * dx[mask]))
-    vy = float(np.sum(weights * dy[mask]))
-    n = math.hypot(vx, vy)
-    if n < 1e-3:
+
+    # 16 angular wedges (22.5° each): smooth with circular ±1 kernel to lock onto cone center
+    n_bins = 16
+    angs = (np.degrees(np.arctan2(dy[mask], dx[mask])) + 360.0) % 360.0
+    bins = np.floor(angs / (360.0 / n_bins)).astype(int) % n_bins
+    hist = np.bincount(bins, weights=roi_d[mask], minlength=n_bins).astype(np.float64)
+    # Subtract baseline (360° ring / ambient glow) and smooth across wide cone sector (±2 bins = ~112°)
+    baseline = float(np.percentile(hist, 25))
+    excess = np.maximum(0.0, hist - baseline)
+    smooth = np.array([
+        excess[(i - 2) % n_bins] * 0.5 + excess[(i - 1) % n_bins]
+        + excess[i] * 1.2
+        + excess[(i + 1) % n_bins] + excess[(i + 2) % n_bins] * 0.5
+        for i in range(n_bins)
+    ])
+    peak = float(smooth.max())
+    med = float(np.median(smooth))
+    if peak < 1.0 or (med > 0 and peak / med < 1.45):
         return None, cnt
-    # Require meaningful directional concentration (wide 120°-150° cone centroids sit ~0.22-0.55 * mean_r)
-    mean_r = float(np.sum(weights * dist[mask])) / max(1e-6, float(np.sum(weights)))
-    if (n / max(1e-6, float(np.sum(weights)))) < 0.16 * max(1.0, mean_r):
-        return None, cnt
-    return np.array([vx / n, vy / n], float), cnt
+    best_i = int(np.argmax(smooth))
+    peak_deg = (best_i + 0.5) * (360.0 / n_bins)
+    rad = math.radians(peak_deg)
+    return np.array([math.cos(rad), math.sin(rad)], float), cnt
 
 
 def _configure_direction(dev, g, shape, pt, tile_px, p, entry):

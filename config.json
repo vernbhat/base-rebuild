@@ -1,0 +1,99 @@
+{
+ "serial": "D6I7NBQW7TMFTGPR",
+ "fractional": false,
+ "drop_offset": [
+  -120,
+  22
+ ],
+ "change_threshold": 4.5,
+ "landmarks": {
+  "left_file": "ref_landmark_left.png",
+  "right_file": "ref_landmark_right.png",
+  "left_center": [
+   630.0,
+   500.0
+  ],
+  "right_center": [
+   1976.0,
+   500.0
+  ]
+ },
+ "views": {
+  "A": {
+   "top": [
+    1305.3,
+    45.0
+   ],
+   "right": [
+    1825.6,
+    435.2
+   ],
+   "bottom": [
+    1305.3,
+    825.4
+   ],
+   "left": [
+    785.0,
+    435.2
+   ]
+  }
+ },
+ "tray": {
+  "slot1": [
+   224.5,
+   1107.2
+  ],
+  "slot2": [
+   459.6,
+   1107.2
+  ],
+  "slots": 11,
+  "icon_box": [
+   -0.38,
+   -0.22,
+   0.38,
+   0.2
+  ],
+  "rect": [
+   0.0,
+   995.6,
+   2772.0,
+   1240.0
+  ]
+ },
+ "blocked_rects": [
+  [
+   2236.4,
+   0.0,
+   2772.0,
+   965.5
+  ],
+  [
+   2112.5,
+   327.7,
+   2236.4,
+   593.5
+  ],
+  [
+   137.8,
+   536.8,
+   318.2,
+   712.1
+  ],
+  [
+   0.0,
+   0.0,
+   742.6,
+   88.5
+  ]
+ ],
+ "wall_drag_batch": 8,
+ "stack_drag_batch": 1,
+ "drag": {
+  "mode": "motionevent",
+  "hold_ms": 140,
+  "move_ms": 220,
+  "steps": 4,
+  "settle_ms": 100
+ }
+}

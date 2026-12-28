@@ -1,0 +1,165 @@
+[
+ {
+  "defId": "air-defense",
+  "name": "Air Defense",
+  "size": 3,
+  "category": "defense",
+  "x": 37,
+  "y": 37,
+  "cx": 38.5,
+  "cy": 38.5,
+  "level": 15
+ },
+ {
+  "defId": "wall",
+  "name": "Wall",
+  "size": 1,
+  "category": "wall",
+  "x": 36,
+  "y": 11,
+  "cx": 36.5,
+  "cy": 11.5,
+  "level": 19
+ },
+ {
+  "defId": "wall",
+  "name": "Wall",
+  "size": 1,
+  "category": "wall",
+  "x": 36,
+  "y": 12,
+  "cx": 36.5,
+  "cy": 12.5,
+  "level": 19
+ },
+ {
+  "defId": "wall",
+  "name": "Wall",
+  "size": 1,
+  "category": "wall",
+  "x": 35,
+  "y": 18,
+  "cx": 35.5,
+  "cy": 18.5,
+  "level": 19
+ },
+ {
+  "defId": "wall",
+  "name": "Wall",
+  "size": 1,
+  "category": "wall",
+  "x": 21,
+  "y": 22,
+  "cx": 21.5,
+  "cy": 22.5
+ },
+ {
+  "defId": "wall",
+  "name": "Wall",
+  "size": 1,
+  "category": "wall",
+  "x": 34,
+  "y": 27,
+  "cx": 34.5,
+  "cy": 27.5,
+  "level": 19
+ },
+ {
+  "defId": "wall",
+  "name": "Wall",
+  "size": 1,
+  "category": "wall",
+  "x": 35,
+  "y": 27,
+  "cx": 35.5,
+  "cy": 27.5,
+  "level": 19
+ },
+ {
+  "defId": "wall",
+  "name": "Wall",
+  "size": 1,
+  "category": "wall",
+  "x": 28,
+  "y": 28,
+  "cx": 28.5,
+  "cy": 28.5,
+  "level": 19
+ },
+ {
+  "defId": "wall",
+  "name": "Wall",
+  "size": 1,
+  "category": "wall",
+  "x": 29,
+  "y": 28,
+  "cx": 29.5,
+  "cy": 28.5,
+  "level": 19
+ },
+ {
+  "defId": "wall",
+  "name": "Wall",
+  "size": 1,
+  "category": "wall",
+  "x": 28,
+  "y": 29,
+  "cx": 28.5,
+  "cy": 29.5,
+  "level": 19
+ },
+ {
+  "defId": "wall",
+  "name": "Wall",
+  "size": 1,
+  "category": "wall",
+  "x": 27,
+  "y": 35,
+  "cx": 27.5,
+  "cy": 35.5,
+  "level": 19
+ },
+ {
+  "defId": "wall",
+  "name": "Wall",
+  "size": 1,
+  "category": "wall",
+  "x": 21,
+  "y": 40,
+  "cx": 21.5,
+  "cy": 40.5,
+  "level": 19
+ },
+ {
+  "defId": "wall",
+  "name": "Wall",
+  "size": 1,
+  "category": "wall",
+  "x": 25,
+  "y": 40,
+  "cx": 25.5,
+  "cy": 40.5,
+  "level": 19
+ },
+ {
+  "defId": "wall",
+  "name": "Wall",
+  "size": 1,
+  "category": "wall",
+  "x": 43,
+  "y": 42,
+  "cx": 43.5,
+  "cy": 42.5,
+  "level": 19
+ },
+ {
+  "defId": "wall",
+  "name": "Wall",
+  "size": 1,
+  "category": "wall",
+  "x": 42,
+  "y": 43,
+  "cx": 42.5,
+  "cy": 43.5
+ }
+]

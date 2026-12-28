@@ -1,0 +1,453 @@
+[
+ {
+  "defId": "town-hall",
+  "name": "Town Hall",
+  "x": 29,
+  "y": 29,
+  "cx": 31,
+  "cy": 31,
+  "size": 4,
+  "kind": "mode",
+  "target": "archer",
+  "mode": "archer",
+  "bar_before": {
+   "left": "remove",
+   "right": "chanye troop"
+  },
+  "status": "manual_check"
+ },
+ {
+  "defId": "firespitter",
+  "name": "Firespitter",
+  "x": 19,
+  "y": 31,
+  "cx": 20.5,
+  "cy": 32.5,
+  "size": 3,
+  "kind": "direction",
+  "target": "0\u00b0",
+  "angle": 0,
+  "step": 90,
+  "detected_angle": 180,
+  "match_score": 0.509,
+  "steps_cw": 2,
+  "angle_after": 180,
+  "match_after": 0.512,
+  "status": "manual_check"
+ },
+ {
+  "defId": "firespitter",
+  "name": "Firespitter",
+  "x": 31,
+  "y": 19,
+  "cx": 32.5,
+  "cy": 20.5,
+  "size": 3,
+  "kind": "direction",
+  "target": "90\u00b0",
+  "angle": 90,
+  "step": 90,
+  "detected_angle": 180,
+  "match_score": 0.484,
+  "steps_cw": 3,
+  "angle_after": 180,
+  "match_after": 0.505,
+  "status": "manual_check"
+ },
+ {
+  "defId": "spell-tower",
+  "name": "Spell Tower",
+  "x": 32,
+  "y": 22,
+  "cx": 33,
+  "cy": 23,
+  "size": 2,
+  "kind": "mode",
+  "target": "poison",
+  "mode": "poison",
+  "bar_before": {
+   "left": "remove",
+   "right": "choose spell"
+  },
+  "picked_xy": [
+   1365,
+   574
+  ],
+  "status": "picked"
+ },
+ {
+  "defId": "spell-tower",
+  "name": "Spell Tower",
+  "x": 22,
+  "y": 31,
+  "cx": 23,
+  "cy": 32,
+  "size": 2,
+  "kind": "mode",
+  "target": "poison",
+  "mode": "poison",
+  "bar_before": {
+   "left": "remove",
+   "right": "choose spell"
+  },
+  "picked_xy": [
+   1365,
+   574
+  ],
+  "status": "picked"
+ },
+ {
+  "defId": "x-bow",
+  "name": "X-Bow",
+  "x": 16,
+  "y": 5,
+  "cx": 17.5,
+  "cy": 6.5,
+  "size": 3,
+  "kind": "mode",
+  "target": "air & ground",
+  "mode": "both",
+  "bar_before": {
+   "left": "remove",
+   "right": "air & ground"
+  },
+  "seen_before": "air & ground",
+  "ocr_score": 1.0,
+  "status": "ok"
+ },
+ {
+  "defId": "x-bow",
+  "name": "X-Bow",
+  "x": 5,
+  "y": 16,
+  "cx": 6.5,
+  "cy": 17.5,
+  "size": 3,
+  "kind": "mode",
+  "target": "air & ground",
+  "mode": "both",
+  "bar_before": {
+   "left": "remove",
+   "right": "air & ground"
+  },
+  "seen_before": "air & ground",
+  "ocr_score": 1.0,
+  "status": "ok"
+ },
+ {
+  "defId": "x-bow",
+  "name": "X-Bow",
+  "x": 23,
+  "y": 13,
+  "cx": 24.5,
+  "cy": 14.5,
+  "size": 3,
+  "kind": "mode",
+  "target": "air & ground",
+  "mode": "both",
+  "bar_before": {
+   "left": "remove",
+   "right": "air & ground"
+  },
+  "seen_before": "air & ground",
+  "ocr_score": 1.0,
+  "status": "ok"
+ },
+ {
+  "defId": "x-bow",
+  "name": "X-Bow",
+  "x": 13,
+  "y": 23,
+  "cx": 14.5,
+  "cy": 24.5,
+  "size": 3,
+  "kind": "mode",
+  "target": "air & ground",
+  "mode": "both",
+  "bar_before": {
+   "left": "remove",
+   "right": "air & ground"
+  },
+  "seen_before": "air & ground",
+  "ocr_score": 1.0,
+  "status": "ok"
+ },
+ {
+  "defId": "mortar",
+  "name": "Mortar",
+  "x": 18,
+  "y": 0,
+  "cx": 19.5,
+  "cy": 1.5,
+  "size": 3,
+  "kind": "mode",
+  "target": "burst",
+  "mode": "burst",
+  "bar_before": {
+   "left": "rem",
+   "right": "remove"
+  },
+  "status": "skipped_wall"
+ },
+ {
+  "defId": "inferno-tower",
+  "name": "Inferno Tower",
+  "x": 31,
+  "y": 25,
+  "cx": 32,
+  "cy": 26,
+  "size": 2,
+  "kind": "mode",
+  "target": "multiple",
+  "mode": "multi",
+  "bar_before": {
+   "left": "remove",
+   "right": "multiple"
+  },
+  "seen_before": "multiple",
+  "ocr_score": 1.0,
+  "status": "ok"
+ },
+ {
+  "defId": "inferno-tower",
+  "name": "Inferno Tower",
+  "x": 14,
+  "y": 21,
+  "cx": 15,
+  "cy": 22,
+  "size": 2,
+  "kind": "mode",
+  "target": "multiple",
+  "mode": "multi",
+  "bar_before": {
+   "left": "remove",
+   "right": "multiple"
+  },
+  "seen_before": "multiple",
+  "ocr_score": 1.0,
+  "status": "ok"
+ },
+ {
+  "defId": "inferno-tower",
+  "name": "Inferno Tower",
+  "x": 21,
+  "y": 14,
+  "cx": 22,
+  "cy": 15,
+  "size": 2,
+  "kind": "mode",
+  "target": "multiple",
+  "mode": "multi",
+  "bar_before": {
+   "left": "remove",
+   "right": "multiple"
+  },
+  "seen_before": "multiple",
+  "ocr_score": 1.0,
+  "status": "ok"
+ },
+ {
+  "defId": "crafting-station",
+  "name": "Crafting Station",
+  "x": 13,
+  "y": 13,
+  "cx": 14.5,
+  "cy": 14.5,
+  "size": 3,
+  "kind": "mode",
+  "target": "hot candle",
+  "mode": "hot-candle",
+  "bar_before": {
+   "left": "remove",
+   "right": "cycie defense"
+  },
+  "seen": "hot candle",
+  "cycles": 1,
+  "status": "cycled"
+ },
+ {
+  "defId": "air-sweeper",
+  "name": "Air Sweeper",
+  "x": 25,
+  "y": 34,
+  "cx": 26,
+  "cy": 35,
+  "size": 2,
+  "kind": "direction",
+  "target": "315\u00b0",
+  "angle": 315,
+  "step": 45,
+  "detected_angle": 135,
+  "match_score": 0.456,
+  "steps_cw": 4,
+  "angle_after": 45,
+  "match_after": 0.441,
+  "status": "manual_check"
+ },
+ {
+  "defId": "air-sweeper",
+  "name": "Air Sweeper",
+  "x": 34,
+  "y": 25,
+  "cx": 35,
+  "cy": 26,
+  "size": 2,
+  "kind": "direction",
+  "target": "135\u00b0",
+  "angle": 135,
+  "step": 45,
+  "detected_angle": 315,
+  "match_score": 0.449,
+  "status": "manual_check"
+ },
+ {
+  "defId": "hero-banner",
+  "name": "Hero Banner",
+  "x": 12,
+  "y": 21,
+  "cx": 13,
+  "cy": 22,
+  "size": 2,
+  "kind": "mode",
+  "target": "duke",
+  "mode": "duke",
+  "seen_before": "king",
+  "match_score": 0.314,
+  "popup_score": 0.917,
+  "picked_xy": [
+   1908,
+   536
+  ],
+  "status": "picked"
+ },
+ {
+  "defId": "hero-banner",
+  "name": "Hero Banner",
+  "x": 13,
+  "y": 9,
+  "cx": 14,
+  "cy": 10,
+  "size": 2,
+  "kind": "mode",
+  "target": "king",
+  "mode": "king",
+  "seen_before": "king",
+  "match_score": 0.313,
+  "popup_score": 0.427,
+  "status": "manual_check"
+ },
+ {
+  "defId": "hero-banner",
+  "name": "Hero Banner",
+  "x": 9,
+  "y": 13,
+  "cx": 10,
+  "cy": 14,
+  "size": 2,
+  "kind": "mode",
+  "target": "queen",
+  "mode": "queen",
+  "seen_before": "king",
+  "match_score": 0.305,
+  "popup_score": 0.4,
+  "status": "manual_check"
+ },
+ {
+  "defId": "hero-banner",
+  "name": "Hero Banner",
+  "x": 21,
+  "y": 12,
+  "cx": 22,
+  "cy": 13,
+  "size": 2,
+  "kind": "mode",
+  "target": "prince",
+  "mode": "prince",
+  "seen_before": "prince",
+  "match_score": 0.33,
+  "popup_score": 0.286,
+  "status": "manual_check"
+ },
+ {
+  "defId": "skeleton-trap",
+  "name": "Skeleton Trap",
+  "x": 29,
+  "y": 21,
+  "cx": 29.5,
+  "cy": 21.5,
+  "size": 1,
+  "kind": "mode",
+  "target": "ground",
+  "mode": "ground",
+  "bar_before": {
+   "left": "remove",
+   "right": "pnnond"
+  },
+  "seen_before": "ground",
+  "ocr_score": 0.5,
+  "bar_after": "air",
+  "seen_after": "air",
+  "status": "manual_check"
+ },
+ {
+  "defId": "skeleton-trap",
+  "name": "Skeleton Trap",
+  "x": 20,
+  "y": 24,
+  "cx": 20.5,
+  "cy": 24.5,
+  "size": 1,
+  "kind": "mode",
+  "target": "ground",
+  "mode": "ground",
+  "bar_before": {
+   "left": "remove",
+   "right": "air"
+  },
+  "seen_before": "air",
+  "ocr_score": 1.0,
+  "bar_after": "pnnond",
+  "seen_after": "ground",
+  "status": "manual_check"
+ },
+ {
+  "defId": "skeleton-trap",
+  "name": "Skeleton Trap",
+  "x": 23,
+  "y": 26,
+  "cx": 23.5,
+  "cy": 26.5,
+  "size": 1,
+  "kind": "mode",
+  "target": "ground",
+  "mode": "ground",
+  "bar_before": {
+   "left": "remove",
+   "right": "pnnond"
+  },
+  "seen_before": "ground",
+  "ocr_score": 0.5,
+  "bar_after": "air",
+  "seen_after": "air",
+  "status": "manual_check"
+ },
+ {
+  "defId": "skeleton-trap",
+  "name": "Skeleton Trap",
+  "x": 28,
+  "y": 31,
+  "cx": 28.5,
+  "cy": 31.5,
+  "size": 1,
+  "kind": "mode",
+  "target": "air",
+  "mode": "air",
+  "bar_before": {
+   "left": "remove",
+   "right": "air"
+  },
+  "seen_before": "air",
+  "ocr_score": 1.0,
+  "status": "ok"
+ }
+]

@@ -92,9 +92,10 @@
  "drag_between_ms": 35,
  "drag": {
   "mode": "motionevent",
-  "hold_ms": 110,
-  "move_ms": 160,
-  "steps": 1,
-  "settle_ms": 60
+  "hold_ms": 140,
+  "move_ms": 180,
+  "steps": 2,
+  "pre_up_ms": 100,
+  "settle_ms": 80
  }
 }

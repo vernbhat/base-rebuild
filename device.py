@@ -164,7 +164,8 @@ class AdbDevice:
             parts.append(f"input motionevent MOVE {mx} {my}")
             if i < n:
                 parts.append("sleep 0.02")
-        parts += ["sleep 0.08", f"input motionevent UP {x2} {y2}"]
+        pre_up = getattr(self, "pre_up_ms", 100)
+        parts += [f"sleep {pre_up / 1000:.2f}", f"input motionevent UP {x2} {y2}"]
         return parts
 
     def drag(self, x1, y1, x2, y2):

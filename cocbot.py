@@ -143,6 +143,7 @@ def get_device(args, cfg, layout=None):
         return game
     d = cfg["drag"]
     dev = AdbDevice(cfg.get("serial"), d["mode"], d["hold_ms"], d["move_ms"], d["steps"], d["settle_ms"])
+    dev.pre_up_ms = int(d.get("pre_up_ms", 100))
     dev.fast_screencap = bool(cfg.get("fast_screencap", True))
     return dev
 

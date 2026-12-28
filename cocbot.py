@@ -1360,6 +1360,7 @@ def cmd_run(args):
     scroll_dir = "right"
     dry_swipes = 0
     empty_swipes = 0
+    deco_pages = 0
     max_empty_swipes = cfg["tray"].get("max_pages", 16) + 2
 
     def target_in(it, v):
@@ -1476,10 +1477,28 @@ def cmd_run(args):
                 if not strip_changed(prev_sig, cur_sig):
                     # Hit edge of tray; reverse sweep direction
                     scroll_dir = "left" if scroll_dir == "right" else "right"
+                    deco_pages = 0
+                elif scroll_dir == "right":
+                    # Decorations always live strictly at the right end of CoC's tray.
+                    # If 2 consecutive pages show mostly unknown (deco) slots, treat as right end
+                    # instead of wasting minutes scrolling through 100+ statues!
+                    known_all = read_tray_sliding(img, cfg, templates)
+                    if len(known_all) <= 1:
+                        deco_pages += 1
+                        if deco_pages >= 2:
+                            print("\n(Reached decoration tail — skipping remaining decorations.)")
+                            scroll_dir = "left"
+                            deco_pages = 0
+                            # If we already swept past the end with nothing left, finish tier early
+                            if empty_swipes >= 3:
+                                empty_swipes = max_empty_swipes
+                    else:
+                        deco_pages = 0
                 empty_swipes += 1
                 continue
 
             empty_swipes = 0
+            deco_pages = 0
             s, it, (p_tile, p_drag) = choice
             def_id = it["defId"]
             use_mode = cfg.get("wall_mode", "drag") if it["category"] == "wall" else cfg.get("place_mode", "drag")
@@ -1498,39 +1517,38 @@ def cmd_run(args):
 
             # Fast batched drag for walls AND repeated building/trap stacks (1 screenshot per batch!)
             is_wall = it["category"] == "wall"
-            batch_limit = int(cfg.get("wall_drag_batch", 8)) if is_wall else int(cfg.get("stack_drag_batch", 5))
+            batch_limit = int(cfg.get("wall_drag_batch", 16)) if is_wall else int(cfg.get("stack_drag_batch", 4))
             if use_mode == "drag" and batch_limit > 1 and len(todo[def_id]) > 1 and not args.mock:
-                # Bottom "Select Row / Remove" wall popup covers tiles with y > 580;
-                # run those one-by-one with clean popup dismissal before & after.
-                if is_wall and p_tile[1] > 580:
+                # Only batch lower-edge walls (y > 740, where Select Row/Remove bar sits at y=773..955)
+                # with ONE popup dismissal before & after the batch — keeps all 350 walls blazing fast!
+                candidates = []
+                in_bottom = is_wall and p_tile[1] > 740
+                for w_it in todo[def_id]:
+                    wp = target_in(w_it, view)
+                    if wp is None:
+                        continue
+                    if is_wall and ((wp[0][1] > 740) != in_bottom):
+                        continue
+                    candidates.append((w_it, wp))
+                    if len(candidates) >= batch_limit:
+                        break
+                if not candidates:
                     candidates = [(it, (p_tile, p_drag))]
-                    dev.tap(420, 300, settle_ms=160)
+                if in_bottom:
+                    dev.tap(420, 300, settle_ms=140)
                     before_img = dev.screenshot()
-                    dev.drag(*s["centre"], *p_drag)
-                    time.sleep(0.20)
-                    dev.tap(420, 300, settle_ms=160)
-                    img = dev.screenshot()
                 else:
-                    candidates = []
-                    for w_it in todo[def_id]:
-                        wp = target_in(w_it, view)
-                        if wp is not None and (not is_wall or wp[0][1] <= 580):
-                            candidates.append((w_it, wp))
-                            if len(candidates) >= batch_limit:
-                                break
-                    if not candidates:
-                        candidates = [(it, (p_tile, p_drag))]
                     before_img = img
-                    drag_pairs = [(s["centre"][0], s["centre"][1], wd[0], wd[1]) for _, (_, wd) in candidates]
-                    if hasattr(dev, "drag_batch"):
-                        dev.drag_batch(drag_pairs, between_ms=cfg.get("drag_between_ms", 35))
-                    else:
-                        for w_it, (wt, wd) in candidates:
-                            dev.drag(*s["centre"], *wd)
-                    time.sleep(0.08)
-                    if is_wall and any(wt[1] > 580 for _, (wt, _) in candidates):
-                        dev.tap(420, 300, settle_ms=140)
-                    img = dev.screenshot()
+                drag_pairs = [(s["centre"][0], s["centre"][1], wd[0], wd[1]) for _, (_, wd) in candidates]
+                if hasattr(dev, "drag_batch"):
+                    dev.drag_batch(drag_pairs, between_ms=cfg.get("drag_between_ms", 35))
+                else:
+                    for w_it, (wt, wd) in candidates:
+                        dev.drag(*s["centre"], *wd)
+                time.sleep(0.08)
+                if in_bottom:
+                    dev.tap(420, 300, settle_ms=140)
+                img = dev.screenshot()
                 wall_thr = max(2.8, cfg["change_threshold"] * 0.65) if is_wall else cfg["change_threshold"]
                 placed_any = 0
                 for w_it, (wt, _wd) in candidates:
@@ -1574,9 +1592,9 @@ def cmd_run(args):
                     save_state(st)
             else:
                 # Single-item drag or tap with verification & retry
-                # Dismiss bottom "Select Row / Remove" wall popup if aiming into lower board
-                if not args.mock and p_tile[1] > 580:
-                    dev.tap(420, 300, settle_ms=160)
+                # Dismiss bottom "Select Row / Remove" wall popup if aiming into bottom action-bar zone
+                if not args.mock and p_tile[1] > 740:
+                    dev.tap(420, 300, settle_ms=140)
                     img = dev.screenshot()
                 ok = False
                 for _attempt in range(cfg["retries"] + 1):
@@ -1661,6 +1679,7 @@ def cmd_run(args):
             if not tray_f:
                 img = scroll_tray_home(dev, cfg)
                 prev_sig = tray_strip_sig(img, cfg)
+                retry_deco = 0
                 for _ in range(cfg["tray"].get("max_pages", 16)):
                     tray_f = read_tray_sliding(img, cfg, templates, allowed_ids={d})
                     if tray_f:
@@ -1669,10 +1688,17 @@ def cmd_run(args):
                     nxt = dev.screenshot()
                     nxt_sig = tray_strip_sig(nxt, cfg)
                     if float(np.abs(nxt_sig.astype(np.int16) - prev_sig.astype(np.int16)).mean()) < 2.0:
-                        # Reached right dead-end of tray — stop searching immediately!
                         print(f"  {d}: reached right end of tray (not found / missing template).")
                         img = nxt
                         break
+                    if len(read_tray_sliding(nxt, cfg, templates)) <= 1:
+                        retry_deco += 1
+                        if retry_deco >= 2:
+                            print(f"  {d}: reached decoration tail — stopping search.")
+                            img = nxt
+                            break
+                    else:
+                        retry_deco = 0
                     img = nxt
                     prev_sig = nxt_sig
             if not tray_f:

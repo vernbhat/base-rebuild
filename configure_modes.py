@@ -113,8 +113,8 @@ _OCR_WORD_FIXES = [
     (r"\b(s[i1]ng[l1]e)\b", "single"),
     (r"\b(r[o0]tat[e3])\b", "rotate"),
     (r"\b([cg]yc[l1i][e3])\b", "cycle"),
-    (r"\b(chan[gy][e3])\b", "change"),
-    (r"\b(ch[o0][o0]se)\b", "choose"),
+    (r"\b(ch|sh)an[gy][e3]\b", "change"),
+    (r"\b(ch|sh)[o0][o0]se\b", "choose"),
     (r"\b(sp[e3][l1][l1i])\b", "spell"),
     (r"\b(a[i1]r)\b", "air"),
 ]
@@ -436,7 +436,7 @@ def _configure_hero_banner(dev, shape, target, hero_tpls, entry):
     cur_hero, cur_sc, _ = _match_hero_in_roi(img[y1:y2, x1:x2], hero_tpls)
     entry["seen_before"] = cur_hero
     entry["match_score"] = round(cur_sc, 3)
-    if cur_hero == target and cur_sc >= 0.62:
+    if cur_hero == target and cur_sc >= 0.50:
         entry["status"] = "ok"
         return
     # Open 5-card hero picker popup
@@ -498,8 +498,8 @@ def _measure_cone_dir(unselected_bgr, selected_bgr, center_xy, tile_px):
     dx, dy = xs - cx, ys - cy
     dist = np.hypot(dx, dy)
     roi_d = diff[y1:y2, x1:x2]
-    # Cone pixels brighten consistently (+10..+90 gray levels) inside the annulus
-    mask = (dist >= r_in) & (dist <= r_out) & (roi_d >= 12.0) & (roi_d <= 120.0)
+    # Cone pixels brighten consistently (+10..+95 gray levels) inside the annulus
+    mask = (dist >= r_in) & (dist <= r_out) & (roi_d >= 12.0) & (roi_d <= 95.0)
     cnt = int(mask.sum())
     if cnt < 120:
         return None, cnt
@@ -509,9 +509,9 @@ def _measure_cone_dir(unselected_bgr, selected_bgr, center_xy, tile_px):
     n = math.hypot(vx, vy)
     if n < 1e-3:
         return None, cnt
-    # Require meaningful directional concentration (reject full 360° ring / noise)
+    # Require meaningful directional concentration (wide 120°-150° cone centroids sit ~0.22-0.55 * mean_r)
     mean_r = float(np.sum(weights * dist[mask])) / max(1e-6, float(np.sum(weights)))
-    if (n / max(1e-6, float(np.sum(weights)))) < 0.30 * max(1.0, mean_r):
+    if (n / max(1e-6, float(np.sum(weights)))) < 0.16 * max(1.0, mean_r):
         return None, cnt
     return np.array([vx / n, vy / n], float), cnt
 

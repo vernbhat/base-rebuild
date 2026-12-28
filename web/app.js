@@ -777,14 +777,20 @@
     const my = GRID - s - y;
     const pts = [{ x, y }];
     const add = (nx, ny) => {
+      if (nx < 0 || ny < 0 || nx + s > GRID || ny + s > GRID) return;
       if (!pts.some(p => p.x === nx && p.y === ny)) pts.push({ x: nx, y: ny });
     };
-    if (state.symmetry === "x") add(mx, y);
-    else if (state.symmetry === "y") add(x, my);
-    else if (state.symmetry === "4way") {
-      add(mx, y);
-      add(x, my);
-      add(mx, my);
+    const m = state.symmetry;
+    if (m === "x") add(mx, y);
+    else if (m === "y") add(x, my);
+    else if (m === "diag1") add(y, x);                       // Main diagonal (\, vertical screen line)
+    else if (m === "diag2") add(my, mx);                     // Anti-diagonal (/, horizontal screen line)
+    else if (m === "rot180") add(mx, my);                    // 180° rotational symmetry
+    else if (m === "4way") { add(mx, y); add(x, my); add(mx, my); }
+    else if (m === "4diag") { add(y, x); add(my, mx); add(mx, my); }
+    else if (m === "8way") {
+      add(mx, y); add(x, my); add(mx, my);
+      add(y, x); add(my, mx); add(y, mx); add(my, x);
     }
     return pts;
   }
@@ -1470,21 +1476,40 @@
       ctx.stroke();
     }
 
-    // Symmetry axis highlight
+    // Symmetry & Giant Arrow / Backpack alignment lines
     if (state.symmetry !== "off") {
-      ctx.save();
-      ctx.setLineDash([6, 5]);
-      ctx.strokeStyle = "rgba(52, 211, 153, 0.65)";
-      ctx.lineWidth = 1.6;
-      if (state.symmetry === "x" || state.symmetry === "4way") {
-        const a = tileToScreen(22, 0), b = tileToScreen(22, GRID);
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      const m = state.symmetry;
+      const drawAxis = (p0, p1, color, dash) => {
+        ctx.save();
+        ctx.setLineDash(dash || [6, 5]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.9;
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+        ctx.restore();
+      };
+      if (m === "x" || m === "4way" || m === "8way") {
+        drawAxis(tileToScreen(22, 0), tileToScreen(22, GRID), "rgba(52, 211, 153, 0.78)");
       }
-      if (state.symmetry === "y" || state.symmetry === "4way") {
-        const a = tileToScreen(0, 22), b = tileToScreen(GRID, 22);
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      if (m === "y" || m === "4way" || m === "8way") {
+        drawAxis(tileToScreen(0, 22), tileToScreen(GRID, 22), "rgba(52, 211, 153, 0.78)");
       }
-      ctx.restore();
+      if (m === "diag1" || m === "4diag" || m === "8way") {
+        // Straight vertical screen line (main Giant Arrow / Backpack path!)
+        drawAxis(tileToScreen(0, 0), tileToScreen(GRID, GRID), "rgba(251, 191, 36, 0.85)", [8, 4]);
+      }
+      if (m === "diag2" || m === "4diag" || m === "8way") {
+        // Straight horizontal screen line (main Giant Arrow / Backpack path!)
+        drawAxis(tileToScreen(GRID, 0), tileToScreen(0, GRID), "rgba(56, 189, 248, 0.85)", [8, 4]);
+      }
+      if (m === "rot180" || m === "4way" || m === "4diag" || m === "8way") {
+        const c = tileToScreen(22, 22);
+        ctx.save();
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.9)";
+        ctx.fillStyle = "rgba(251, 191, 36, 0.25)";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(c.x, c.y, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // Heatmap layer
@@ -2926,9 +2951,20 @@
   document.getElementById("btnResetView").onclick = () => { fitCamera(); render(); };
 
   document.getElementById("btnSym").onclick = () => {
-    const order = ["off", "x", "y", "4way"];
+    const order = ["off", "x", "y", "diag1", "diag2", "rot180", "4way", "4diag", "8way"];
+    const labels = {
+      off: "Off",
+      x: "Horizontal (|)",
+      y: "Vertical (—)",
+      diag1: "Diagonal \\ (Arrow Top↔Bot)",
+      diag2: "Diagonal / (Arrow L↔R)",
+      rot180: "180° Rotational (↻)",
+      "4way": "4-Way Cross (+)",
+      "4diag": "4-Way X (Arrow Cross ×)",
+      "8way": "8-Way Full Star (✦)"
+    };
     state.symmetry = order[(order.indexOf(state.symmetry) + 1) % order.length];
-    toast(`Symmetry: ${state.symmetry.toUpperCase()}`);
+    toast(`Symmetry: ${labels[state.symmetry] || state.symmetry.toUpperCase()}`, 2000);
     syncUI();
     render();
   };
@@ -4303,10 +4339,8 @@
     if (k === "escape") { state.tool = "select"; state.placeDefId = null; state.selected.clear(); syncUI(); render(); }
     else if (k === "v") { state.tool = "select"; state.placeDefId = null; syncUI(); render(); }
     else if (k === "e") { state.tool = "erase"; syncUI(); render(); }
-    else if (k === "w") { state.tool = "wall"; syncUI(); render(); }
     else if (k === "g") { document.getElementById("btnRange").click(); }
     else if (k === "d") { document.getElementById("btnDeploy").click(); }
-    else if (k === "t") { document.getElementById("btnAutoTraps").click(); }
     else if (k === "r" && !e.shiftKey && state.selected.size === 1) {
       const it = state.items.find(x => x.id === nextSelectedId());
       if (it && DEFS[it.defId] && DEFS[it.defId].cone) {
@@ -4342,12 +4376,20 @@
         wallInItem(it);
       }
     }
+    else if (k === "w" && !e.shiftKey) { state.tool = "wall"; syncUI(); render(); }
+    else if (k === "q") { document.getElementById("btnWallsOnly").click(); }
+    else if (k === "x") { document.getElementById("btnTrapsOnly").click(); }
+    else if (k === "t" && e.shiftKey) { const b = document.getElementById("btnAutoTeslas"); if (b) b.click(); }
+    else if (k === "t" && !e.shiftKey) { document.getElementById("btnAutoTraps").click(); }
+    else if (k === "f" && e.shiftKey) { document.getElementById("btnFlip").click(); }
+    else if (k === "f" && !e.shiftKey) { document.getElementById("btnResetView").click(); }
+    else if (k === "i" && e.shiftKey) { document.getElementById("btnSprites").click(); }
     else if (k === "o") { document.getElementById("btnGrid").click(); }
     else if (k === "h") { document.getElementById("btnHeatmap").click(); }
     else if (k === "p") { document.getElementById("btnSpell").click(); }
     else if (k === "l") { document.getElementById("btnLock").click(); }
     else if (k === "s" && e.shiftKey) { document.getElementById("btnSym").click(); }
-    else if (k === "s") { document.getElementById("btnScout").click(); }
+    else if (k === "s" && !e.shiftKey) { document.getElementById("btnScout").click(); }
     else if (k === "r" && e.shiftKey) { document.getElementById("btnRotate").click(); }
     else if (k === "?") { openModal("modalKeys"); }
     else if ((k === "backspace" || k === "delete") && state.selected.size && !state.locked) {
@@ -4466,6 +4508,8 @@
         confirmUnsaved(`opening "${s.name || "saved base"}"`, () => {
           loadLayoutObj(s);
           closeHome();
+          fitCamera();
+          render();
           toast(`Loaded "${s.name || "saved base"}"`);
         });
       };
@@ -4483,9 +4527,7 @@
   function closeHome() {
     if (!homeView) return;
     homeView.classList.remove("open");
-    try {
-      if (location.hash === "#home") history.replaceState(null, "", location.pathname + location.search);
-    } catch (_) {}
+    try { history.replaceState(null, "", "#editor"); } catch (_) {}
     resize();
     render();
   }
@@ -4579,7 +4621,8 @@
   if (homeGoofyInput) homeGoofyInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); loadGoofyFromHome(); } });
 
   // --- Boot ---
-  // Prefer the latest saved version from localStorage (so saving "+204" or any base persists across refreshes!)
+  // Prefer the latest saved version from localStorage; always open on the Home page first
+  // unless the user specifically reloaded inside #editor.
   (() => {
     const saves = readSaves();
     let last = null;
@@ -4593,5 +4636,5 @@
   resize();
   fitCamera();
   render();
-  if (location.hash === "#home") openHome();
+  if (location.hash !== "#editor") openHome();
 })();

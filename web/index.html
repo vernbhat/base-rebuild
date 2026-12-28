@@ -177,23 +177,23 @@
         <button class="tb-btn" data-tool="wall" title="Paint Walls (W)"><span class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9.3h18M3 14.7h18M9 4v5.3M15 4v5.3M12 9.3v5.4M6 9.3v5.4M18 9.3v5.4M9 14.7V20M15 14.7V20"/></svg></span><span class="lbl">Wall</span><span class="key">W</span></button>
         <button class="tb-btn" id="btnDeselect" title="Deselect &amp; Reset Tool (Esc)"><span class="ico">✕</span><span class="lbl">Clear</span><span class="key">Esc</span></button>
         <div class="tb-sep"></div>
-        <button class="tb-btn" id="btnWallsOnly" title="View Only Walls (with blank building footprints)"><span class="ico">◩</span><span class="lbl">Walls</span></button>
-        <button class="tb-btn" id="btnTrapsOnly" title="View Only Traps (with blank building footprints)"><span class="ico">💣</span><span class="lbl">Traps</span></button>
+        <button class="tb-btn" id="btnWallsOnly" title="View Only Walls (Q)"><span class="ico">◩</span><span class="lbl">Walls</span><span class="key">Q</span></button>
+        <button class="tb-btn" id="btnTrapsOnly" title="View Only Traps (X)"><span class="ico">💣</span><span class="lbl">Traps</span><span class="key">X</span></button>
         <button class="tb-btn" id="btnDeploy" title="Show Deployable Boundary &amp; Holes (D)"><span class="ico">⬚</span><span class="lbl">Holes</span><span class="key">D</span></button>
         <button class="tb-btn" id="btnRange" title="Show Ranges (G)"><span class="ico">◎</span><span class="lbl">Ranges</span><span class="key">G</span></button>
         <button class="tb-btn active" id="btnGrid" title="Grid Lines (O)"><span class="ico">#</span><span class="lbl">Grid</span><span class="key">O</span></button>
         <button class="tb-btn" id="btnScout" title="Scout View — hide traps & teslas (S)"><span class="ico">👁</span><span class="lbl">Scout</span><span class="key">S</span></button>
-        <button class="tb-btn" id="btnSym" title="Symmetry Mode (Shift+S)"><span class="ico">◫</span><span class="lbl">Sym</span></button>
+        <button class="tb-btn" id="btnSym" title="Cycle Symmetry &amp; Arrow Alignment Lines (Shift+S)"><span class="ico">◫</span><span class="lbl">Sym</span><span class="key">⇧S</span></button>
         <button class="tb-btn" id="btnHeatmap" title="Heatmaps (H)"><span class="ico">🔥</span><span class="lbl">Heatmap</span><span class="key">H</span></button>
         <button class="tb-btn" id="btnAutoTraps" title="AI Trap Placement Helper (T)"><span class="ico">✦</span><span class="lbl">AI Traps</span><span class="key">T</span></button>
-        <button class="tb-btn" id="btnAutoTeslas" title="Hidden Tesla Strategy Helper"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg></span><span class="lbl">Teslas</span></button>
+        <button class="tb-btn" id="btnAutoTeslas" title="Hidden Tesla Strategy Helper (Shift+T)"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg></span><span class="lbl">Teslas</span><span class="key">⇧T</span></button>
         <button class="tb-btn" id="btnSpell" title="Spell Value Checker (P)"><span class="ico">⚡</span><span class="lbl">Value</span><span class="key">P</span></button>
         <div class="tb-sep"></div>
         <button class="tb-btn" id="btnLock" title="Lock Buildings (L)"><span class="ico">🔒</span><span class="lbl">Lock</span><span class="key">L</span></button>
-        <button class="tb-btn active" id="btnSprites" title="Toggle Real Building Sprites"><span class="ico">🖼</span><span class="lbl">Sprites</span></button>
-        <button class="tb-btn" id="btnRotate" title="Rotate Base 90° (Shift+R)"><span class="ico">↻</span><span class="lbl">Rotate</span></button>
-        <button class="tb-btn" id="btnFlip" title="Mirror Horizontally"><span class="ico">⇄</span><span class="lbl">Flip</span></button>
-        <button class="tb-btn" id="btnResetView" title="Fit Camera"><span class="ico">⌖</span><span class="lbl">Fit</span></button>
+        <button class="tb-btn active" id="btnSprites" title="Toggle Real Building Sprites (Shift+I)"><span class="ico">🖼</span><span class="lbl">Sprites</span><span class="key">⇧I</span></button>
+        <button class="tb-btn" id="btnRotate" title="Rotate Base 90° (Shift+R)"><span class="ico">↻</span><span class="lbl">Rotate</span><span class="key">⇧R</span></button>
+        <button class="tb-btn" id="btnFlip" title="Mirror Horizontally (Shift+F)"><span class="ico">⇄</span><span class="lbl">Flip</span><span class="key">⇧F</span></button>
+        <button class="tb-btn" id="btnResetView" title="Fit Camera (F)"><span class="ico">⌖</span><span class="lbl">Fit</span><span class="key">F</span></button>
         <button class="tb-btn" id="btnKeys" title="Keyboard Shortcuts (?)"><span class="ico">⌨</span></button>
       </nav>
     </section>
@@ -382,14 +382,23 @@
           <div class="kbd-row"><span>Select / Move</span><kbd>V</kbd></div>
           <div class="kbd-row"><span>Erase</span><kbd>E</kbd></div>
           <div class="kbd-row"><span>Paint Walls</span><kbd>W</kbd></div>
+          <div class="kbd-row"><span>Walls Only View</span><kbd>Q</kbd></div>
+          <div class="kbd-row"><span>Traps Only View</span><kbd>X</kbd></div>
+          <div class="kbd-row"><span>Deploy Holes</span><kbd>D</kbd></div>
           <div class="kbd-row"><span>Toggle Heatmaps</span><kbd>H</kbd></div>
+          <div class="kbd-row"><span>AI Trap Helper</span><kbd>T</kbd></div>
+          <div class="kbd-row"><span>Tesla Strategies</span><kbd>Shift+T</kbd></div>
           <div class="kbd-row"><span>Toggle Ranges</span><kbd>G</kbd></div>
           <div class="kbd-row"><span>Toggle Grid</span><kbd>O</kbd></div>
           <div class="kbd-row"><span>Scout View</span><kbd>S</kbd></div>
+          <div class="kbd-row"><span>Symmetry / Arrow Lines</span><kbd>Shift+S</kbd></div>
           <div class="kbd-row"><span>Spell Value Tool</span><kbd>P</kbd></div>
-          <div class="kbd-row"><span>Symmetry Cycle</span><kbd>Shift+S</kbd></div>
           <div class="kbd-row"><span>Rotate Base 90°</span><kbd>Shift+R</kbd></div>
+          <div class="kbd-row"><span>Flip Base Horizontal</span><kbd>Shift+F</kbd></div>
+          <div class="kbd-row"><span>Fit Camera</span><kbd>F</kbd></div>
+          <div class="kbd-row"><span>Toggle Sprites</span><kbd>Shift+I</kbd></div>
           <div class="kbd-row"><span>Lock Buildings</span><kbd>L</kbd></div>
+          <div class="kbd-row"><span>Switch Building Mode</span><kbd>M</kbd></div>
           <div class="kbd-row"><span>Undo / Redo</span><kbd>⌘Z / ⇧⌘Z</kbd></div>
           <div class="kbd-row"><span>Delete Selected</span><kbd>Del</kbd></div>
           <div class="kbd-row"><span>Pan Camera</span><kbd>Right-drag / Space</kbd></div>
@@ -508,7 +517,7 @@
   <script src="sample_base.js"></script>
   <script src="buildings.js?v=7"></script>
   <script src="sprites.js?v=10"></script>
-  <script src="app.js?v=82"></script>
+  <script src="app.js?v=83"></script>
   <script src="scanner.js?v=9"></script>
 </body>
 </html>

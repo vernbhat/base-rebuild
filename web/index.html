@@ -421,6 +421,14 @@
             <span id="phoneStatusLine" style="font-size:12px;font-weight:600;color:var(--muted)">Checking ADB devices…</span>
             <button class="hm-chip" id="btnPhoneRefresh">↻ Refresh</button>
           </div>
+          <div style="font-size:11.5px;color:var(--muted);line-height:1.45">
+            USB: enable Developer options → USB debugging and accept the authorization prompt. Wi-Fi: on Android 11+, open Developer options → Wireless debugging → Pair device with pairing code, enter the pairing endpoint and 6-digit code below, then connect using the separate IP:port shown on the Wireless debugging screen.
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <input id="phonePairAddrInput" aria-label="Android ADB pairing address" placeholder="Pairing IP:PORT" style="flex:1;min-width:150px;padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px" />
+            <input id="phonePairCodeInput" aria-label="Android ADB pairing code" inputmode="numeric" maxlength="6" placeholder="6-digit code" style="width:110px;padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px" />
+            <button class="btn" id="btnPhonePair" style="padding:6px 10px;font-size:12px">Pair</button>
+          </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <select id="phoneDeviceSelect" style="flex:1;min-width:190px;padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px"></select>
             <input id="phoneAddrInput" placeholder="Wi-Fi IP:PORT (e.g. 192.168.0.100:46295)" style="flex:1;min-width:190px;padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px" />
@@ -517,7 +525,10 @@
   <script src="sample_base.js"></script>
   <script src="buildings.js?v=7"></script>
   <script src="sprites.js?v=10"></script>
-  <script src="app.js?v=83"></script>
+  <script src="layout_utils.js?v=1"></script>
+  <script src="base_names.js?v=1"></script>
+  <script src="placement.js?v=3"></script>
+  <script src="app.js?v=85"></script>
   <script src="scanner.js?v=9"></script>
 </body>
 </html>

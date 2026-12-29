@@ -1,0 +1,19 @@
+{
+  "" : {
+    "diagnostics" : "/Users/kaushikshankarbhat/Downloads/base-rebuild-og/companion/.build/out/Intermediates.noindex/BaseBuildCompanion.build/Debug/BaseBuildCompanion-p.build/Objects-normal/arm64/BaseBuildCompanion-primary.dia",
+    "emit-module-dependencies" : "/Users/kaushikshankarbhat/Downloads/base-rebuild-og/companion/.build/out/Intermediates.noindex/BaseBuildCompanion.build/Debug/BaseBuildCompanion-p.build/Objects-normal/arm64/BaseBuildCompanion-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/kaushikshankarbhat/Downloads/base-rebuild-og/companion/.build/out/Intermediates.noindex/BaseBuildCompanion.build/Debug/BaseBuildCompanion-p.build/Objects-normal/arm64/BaseBuildCompanion-primary-emit-module.dia",
+    "pch" : "/Users/kaushikshankarbhat/Downloads/base-rebuild-og/companion/.build/out/Intermediates.noindex/BaseBuildCompanion.build/Debug/BaseBuildCompanion-p.build/Objects-normal/arm64/BaseBuildCompanion-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/kaushikshankarbhat/Downloads/base-rebuild-og/companion/.build/out/Intermediates.noindex/BaseBuildCompanion.build/Debug/BaseBuildCompanion-p.build/Objects-normal/arm64/BaseBuildCompanion-primary.swiftdeps"
+  },
+  "/Users/kaushikshankarbhat/Downloads/base-rebuild-og/companion/Sources/BaseBuildCompanion/main.swift" : {
+    "const-values" : "/Users/kaushikshankarbhat/Downloads/base-rebuild-og/companion/.build/out/Intermediates.noindex/BaseBuildCompanion.build/Debug/BaseBuildCompanion-p.build/Objects-normal/arm64/main.swiftconstvalues",
+    "dependencies" : "/Users/kaushikshankarbhat/Downloads/base-rebuild-og/companion/.build/out/Intermediates.noindex/BaseBuildCompanion.build/Debug/BaseBuildCompanion-p.build/Objects-normal/arm64/main.d",
+    "diagnostics" : "/Users/kaushikshankarbhat/Downloads/base-rebuild-og/companion/.build/out/Intermediates.noindex/BaseBuildCompanion.build/Debug/BaseBuildCompanion-p.build/Objects-normal/arm64/main.dia",
+    "index-unit-output-path" : "/BaseBuildCompanion.build/Debug/BaseBuildCompanion-p.build/Objects-normal/arm64/main.o",
+    "llvm-bc" : "/Users/kaushikshankarbhat/Downloads/base-rebuild-og/companion/.build/out/Intermediates.noindex/BaseBuildCompanion.build/Debug/BaseBuildCompanion-p.build/Objects-normal/arm64/main.bc",
+    "object" : "/Users/kaushikshankarbhat/Downloads/base-rebuild-og/companion/.build/out/Intermediates.noindex/BaseBuildCompanion.build/Debug/BaseBuildCompanion-p.build/Objects-normal/arm64/main.o",
+    "swift-dependencies" : "/Users/kaushikshankarbhat/Downloads/base-rebuild-og/companion/.build/out/Intermediates.noindex/BaseBuildCompanion.build/Debug/BaseBuildCompanion-p.build/Objects-normal/arm64/main.swiftdeps",
+    "swiftmodule" : "/Users/kaushikshankarbhat/Downloads/base-rebuild-og/companion/.build/out/Intermediates.noindex/BaseBuildCompanion.build/Debug/BaseBuildCompanion-p.build/Objects-normal/arm64/main~partial.swiftmodule"
+  }
+}

@@ -18,6 +18,7 @@ Live-verified on OnePlus Nord 2 (CPH2491, 2772x1240 landscape) in Village Edit M
 """
 import json
 import math
+import os
 import re
 import subprocess
 import tempfile
@@ -29,7 +30,7 @@ import cv2
 import numpy as np
 
 HERE = Path(__file__).parent
-OCR_BIN = HERE / "ocr_levels"
+OCR_BIN = Path(os.environ.get("BASE_BUILD_OCR_BIN", HERE / "ocr_levels"))
 GG_DIR = HERE / "web" / "assets" / "gg"
 HERO_TPL_DIR = HERE / "templates_heroes"
 
@@ -56,6 +57,7 @@ MODE_ALIASES = {
         "archer": "archer", "archer-hall": "archer",
         "barbarian": "barbarian", "barbarian-hall": "barbarian",
         "wizard": "wizard", "wizard-hall": "wizard",
+        "none": "none", "default": "none", "no-troops": "none",
     },
     "crafting-station": {
         "hero-hunter": "hero hunter", "hunter": "hero hunter",
@@ -79,6 +81,9 @@ MODE_ALIASES = {
         "rc": "rc", "royal-champion": "rc",
         "prince": "prince", "minion-prince": "prince",
         "duke": "duke", "dragon-duke": "duke",
+    },
+    "guardian-shrine": {
+        "longshot": "longshot", "smasher": "smasher", "logger": "logger",
     },
 }
 
@@ -154,7 +159,16 @@ def _ocr_rows(img_bgr, upscale=1):
     try:
         cv2.imwrite(path, work)
         r = subprocess.run([str(OCR_BIN), path], capture_output=True, text=True, timeout=20)
-        return json.loads(r.stdout) if r.stdout.strip() else []
+        if not r.stdout.strip():
+            return []
+        payload = json.loads(r.stdout)
+        rows = []
+        for doc in payload if isinstance(payload, list) else []:
+            if isinstance(doc.get("rows"), list):
+                rows.extend(doc["rows"])
+            elif doc.get("text"):
+                rows.append({"text": doc["text"]})
+        return rows
     except Exception:
         return []
     finally:
@@ -204,12 +218,20 @@ def build_configure_plan(layout: dict) -> list:
         if d not in CONFIGURABLE_IDS:
             continue
         mode = it.get("mode")
-        facing = it.get("facing", it.get("rotation"))
         if d in DIRECTIONAL_IDS:
+            step = DIRECTIONAL_IDS[d]
+            facing = None
+            for candidate in (it.get("facing"), it.get("rotation")):
+                try:
+                    value = float(candidate)
+                except (TypeError, ValueError):
+                    continue
+                if math.isfinite(value):
+                    facing = value
+                    break
             if facing is None:
                 continue
-            step = DIRECTIONAL_IDS[d]
-            angle = int(round((((float(facing) % 360) + 360) % 360) / step) * step) % 360
+            angle = int(round((facing % 360) / step) * step) % 360
             plan.append({
                 "defId": d, "name": it.get("name", d),
                 "x": it["x"], "y": it["y"], "cx": it["cx"], "cy": it["cy"], "size": it["size"],
@@ -268,11 +290,18 @@ def _detect_facing_angle(img_bgr, center_xy, tile_px, def_id):
         if int(mask.sum()) < 255 * 20:
             continue
         res = cv2.matchTemplate(roi, r[:, :, :3], cv2.TM_CCOEFF_NORMED, mask=mask)
-        val = float(np.nan_to_num(res, nan=-1.0).max())
+        val = _finite_match_score(res)
         if val > best_score:
             best_score = val
             best_angle = angle
     return best_angle, best_score
+
+
+def _finite_match_score(result):
+    if result.size == 0:
+        return -1.0
+    clean = np.nan_to_num(result, nan=-1.0, posinf=-1.0, neginf=-1.0)
+    return float(clean.max())
 
 
 def _load_hero_templates():
@@ -421,6 +450,34 @@ def _configure_crafting_station(dev, shape, pt, target, entry):
     entry["status"] = "manual_check"
 
 
+def _configure_guardian_shrine(dev, shape, pt, target, entry):
+    img = dev.screenshot()
+    left, right = _read_action_buttons(img)
+    entry["bar_before"] = {"left": left, "right": right}
+    if _is_wall_bar(left, right) or not any(word in right for word in ("change", "weapon", "cycle")):
+        entry["status"] = "manual_check"
+        entry["reason"] = "Guardian Shrine mode action was not detected"
+        return
+    bx, by = _sxy(BTN_RIGHT_XY, shape)
+    h, w = shape[:2]
+    tx, ty = int(pt[0]), int(pt[1])
+    candidates = ["longshot", "smasher", "logger"]
+    for step in range(len(candidates)):
+        cur_img = img if step == 0 else dev.screenshot()
+        lbl = cur_img[max(0, ty - 160) : max(0, ty - 15), max(0, tx - 160) : min(w, tx + 160)]
+        txt = _ocr_text(lbl, upscale=2)
+        seen, score = _match_choice(txt, candidates)
+        if seen == target and score >= 0.45:
+            entry["seen"] = seen
+            entry["cycles"] = step
+            entry["status"] = "ok" if step == 0 else "cycled"
+            return
+        if step + 1 < len(candidates):
+            dev.tap(bx, by, settle_ms=380)
+    entry["status"] = "manual_check"
+    entry["reason"] = "Guardian Shrine mode label did not match a known option"
+
+
 def _configure_hero_banner(dev, shape, target, hero_tpls, entry):
     if not hero_tpls or target not in hero_tpls:
         entry["status"] = "manual_check"
@@ -457,83 +514,95 @@ def _configure_hero_banner(dev, shape, target, hero_tpls, entry):
         entry["status"] = "manual_check"
 
 
-def _target_screen_unit(g, cx, cy, angle_deg):
-    """Exact screen unit vector corresponding to Goofy Goblins facing angle_deg.
-
-    Verified from gg_ref_firespitter.png & gg_ref_air-sweeper.png:
-      0° -> grid (+1, 0) = down-right (↘)   180° -> grid (-1, 0) = up-left (↖)
-     90° -> grid (0, +1) = down-left  (↙)   270° -> grid (0, -1) = up-right (↗)
-     45° -> down (↓), 135° -> left (←), 225° -> up (↑), 315° -> right (→)
-    """
-    rad = math.radians(angle_deg)
-    gu, gv = math.cos(rad), math.sin(rad)
-    v = g.to_screen(cx + gu, cy + gv) - g.to_screen(cx, cy)
-    n = float(np.linalg.norm(v))
-    return (v / n) if n > 1e-6 else np.array([1.0, 0.0])
-
-
-def _measure_cone_dir(unselected_bgr, selected_bgr, center_xy, tile_px):
-    """Measure exact facing unit vector of the live CoC selection range cone.
-
-    Uses 16-wedge (22.5°) angular brightness histogram on (selected - unselected)
-    in an outer annulus (r_in = 3.8 tiles clears the bright white building title label!).
-    A 360° range ring cancels equally across all wedges, isolating only the directional cone.
-    """
-    h, w = selected_bgr.shape[:2]
-    cx, cy = float(center_xy[0]), float(center_xy[1])
-    u_g = cv2.cvtColor(unselected_bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
-    s_g = cv2.cvtColor(selected_bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
-    diff = s_g - u_g
-    # Start outside the building body + floating "Firespitter Level 3" label directly above (270°)
-    r_in = max(52.0, tile_px * 3.8)
-    r_out = max(130.0, tile_px * 13.5)
-
-    x1, x2 = max(0, int(cx - r_out)), min(int(w * 0.78), int(cx + r_out))
-    y1, y2 = max(0, int(cy - r_out)), min(int(h * 0.62), int(cy + r_out))
-    if x2 - x1 < 40 or y2 - y1 < 40:
-        return None, 0
-
-    ys, xs = np.mgrid[y1:y2, x1:x2]
-    dx, dy = xs - cx, ys - cy
-    dist = np.hypot(dx, dy)
-    roi_d = diff[y1:y2, x1:x2]
-    mask = (dist >= r_in) & (dist <= r_out) & (roi_d >= 10.0) & (roi_d <= 95.0)
-    cnt = int(mask.sum())
-    if cnt < 120:
-        return None, cnt
-
-    # 16 angular wedges (22.5° each): smooth with circular ±1 kernel to lock onto cone center
-    n_bins = 16
-    angs = (np.degrees(np.arctan2(dy[mask], dx[mask])) + 360.0) % 360.0
-    bins = np.floor(angs / (360.0 / n_bins)).astype(int) % n_bins
-    hist = np.bincount(bins, weights=roi_d[mask], minlength=n_bins).astype(np.float64)
-    # Subtract baseline (360° ring / ambient glow) and smooth across wide cone sector (±2 bins = ~112°)
-    baseline = float(np.percentile(hist, 25))
-    excess = np.maximum(0.0, hist - baseline)
-    smooth = np.array([
-        excess[(i - 2) % n_bins] * 0.5 + excess[(i - 1) % n_bins]
-        + excess[i] * 1.2
-        + excess[(i + 1) % n_bins] + excess[(i + 2) % n_bins] * 0.5
-        for i in range(n_bins)
-    ])
-    peak = float(smooth.max())
-    med = float(np.median(smooth))
-    if peak < 1.0 or (med > 0 and peak / med < 1.45):
-        return None, cnt
-    best_i = int(np.argmax(smooth))
-    peak_deg = (best_i + 0.5) * (360.0 / n_bins)
-    rad = math.radians(peak_deg)
-    return np.array([math.cos(rad), math.sin(rad)], float), cnt
+def _town_hall_choice_rows(rows, target):
+    aliases = {
+        "archer": ("archer",),
+        "barbarian": ("barbarian", "barb"),
+        "wizard": ("wizard", "wiz"),
+        "none": ("no troops", "default", "none", "no hero"),
+    }
+    terms = aliases.get(target, (target,))
+    for row in rows:
+        text = normalize_ocr(row.get("text", ""))
+        if any(term in text for term in terms):
+            return row, text
+    return None, ""
 
 
-def _configure_direction(dev, g, shape, pt, tile_px, p, entry):
-    """Rotate Air Sweeper / Firespitter using live selection range-cone tracking.
+def _town_hall_popup_choice(img, target):
+    """Find a labeled Town Hall option across the normal and expanded popup crops."""
+    boxes = (
+        _sbox(900, 340, 2070, 770, img.shape),
+        _sbox(650, 250, 2200, 900, img.shape),
+    )
+    last_rows = []
+    for x1, y1, x2, y2 in boxes:
+        crop = img[y1:y2, x1:x2]
+        for upscale in (2, 3):
+            rows = _ocr_rows(crop, upscale=upscale)
+            row, label = _town_hall_choice_rows(rows, target)
+            tap_xy = _ocr_row_center(row, (x1, y1), (x2 - x1, y2 - y1)) if row else None
+            if tap_xy is not None:
+                return tap_xy, label, rows
+            if rows:
+                last_rows = rows
+    return None, "", last_rows
 
-    Taps Rotate up to max_steps times until the live cone aligns with the target GG vector,
-    avoiding unreliable sprite matching and regardless of CW vs CCW rotation order.
-    """
+
+def _ocr_row_center(row, origin, size):
+    bbox = row.get("bbox")
+    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+        return None
+    try:
+        x, y, width, height = (float(v) for v in bbox)
+    except (TypeError, ValueError):
+        return None
+    if not all(math.isfinite(v) for v in (x, y, width, height)) or width <= 0 or height <= 0:
+        return None
+    if max(abs(x), abs(y), abs(width), abs(height)) <= 1.5:
+        x = origin[0] + (x + width / 2) * size[0]
+        y = origin[1] + (y + height / 2) * size[1]
+    else:
+        x = origin[0] + x + width / 2
+        y = origin[1] + y + height / 2
+    return int(round(x)), int(round(y))
+
+
+def _configure_town_hall(dev, shape, target, entry):
+    """Choose a Town Hall troop style only when OCR locates the requested popup label."""
+    img = dev.screenshot()
+    left, right = _read_action_buttons(img)
+    entry["bar_before"] = {"left": left, "right": right}
+    if _is_wall_bar(left, right) or ("change" not in right and "troop" not in right):
+        entry["status"] = "manual_check"
+        entry["reason"] = "Change Troop action was not detected"
+        return
+
+    bx, by = _sxy(BTN_RIGHT_XY, shape)
+    dev.tap(bx, by, settle_ms=420)
+    dlg = dev.screenshot()
+    tap_xy, label, rows = _town_hall_popup_choice(dlg, target)
+    if tap_xy is None:
+        entry["choice_ocr_rows"] = rows
+        cx, cy = _sxy(POPUP_CLOSE_XY, shape)
+        dev.tap(cx, cy, settle_ms=200)
+        entry["status"] = "manual_check"
+        entry["reason"] = "Town Hall choice label or its position was not readable"
+        return
+
+    dev.tap(*tap_xy, settle_ms=360)
+    entry["choice_text"] = label
+    entry["picked_xy"] = list(tap_xy)
+    entry["status"] = "selected"
+
+
+def _configure_direction(dev, shape, pt, tile_px, p, entry):
+    """Rotate until the weapon head/blower sprite matches the requested GG orientation."""
     _tap_deselect(dev, shape)
     unselected = dev.screenshot()
+    current_angle, current_score = _detect_facing_angle(unselected, pt, tile_px, p["defId"])
+    entry["marker_before"] = current_angle
+    entry["marker_score_before"] = round(current_score, 3)
     dev.tap(int(pt[0]), int(pt[1]), settle_ms=300)
     sel = dev.screenshot()
     left, right = _read_action_buttons(sel)
@@ -543,46 +612,38 @@ def _configure_direction(dev, g, shape, pt, tile_px, p, entry):
         _tap_deselect(dev, shape)
         return
 
-    target_u = _target_screen_unit(g, p["cx"], p["cy"], p["angle"])
+    target_angle = int(p["angle"]) % 360
     max_steps = 8 if p["defId"] == "air-sweeper" else 4
-    # Alignment threshold: cos(20°)≈0.94 for 45° sweeper steps, cos(30°)≈0.87 for 90° firespitter
-    align_thr = 0.94 if p["step"] == 45 else 0.87
     bx, by = _sxy(BTN_RIGHT_XY, shape)
+    if current_angle is None or current_score < 0.40:
+        entry["status"] = "manual_check"
+        entry["reason"] = "directional head/blower sprite was not matched confidently"
+        _tap_deselect(dev, shape)
+        return
 
-    best_cos = -2.0
-    best_deg = None
     for step in range(max_steps + 1):
-        cur_img = sel if step == 0 else dev.screenshot()
-        cone_u, px_cnt = _measure_cone_dir(unselected, cur_img, pt, tile_px)
-        entry["cone_px"] = px_cnt
-        if cone_u is None:
-            # No directional cone detected — stop safely rather than spinning blindly
-            entry["status"] = "manual_check"
-            entry["reason"] = f"selection cone not detected (px={px_cnt})"
-            _tap_deselect(dev, shape)
-            return
-        cos_sim = float(np.dot(cone_u, target_u))
-        cone_deg = round((math.degrees(math.atan2(cone_u[1], cone_u[0])) + 360) % 360, 1)
-        if step == 0:
-            entry["cone_deg_before"] = cone_deg
-            entry["cos_before"] = round(cos_sim, 3)
-        if cos_sim > best_cos:
-            best_cos = cos_sim
-            best_deg = cone_deg
-        if cos_sim >= align_thr:
-            entry["cone_deg_after"] = cone_deg
-            entry["cos_after"] = round(cos_sim, 3)
+        if current_angle == target_angle:
+            entry["marker_after"] = current_angle
+            entry["marker_score_after"] = round(current_score, 3)
             entry["taps"] = step
             entry["status"] = "ok" if step == 0 else "rotated"
             _tap_deselect(dev, shape)
             return
-        if step < max_steps:
-            dev.tap(bx, by, settle_ms=260)
+        if step == max_steps:
+            break
+        dev.tap(bx, by, settle_ms=260)
+        cur_img = dev.screenshot()
+        current_angle, current_score = _detect_facing_angle(cur_img, pt, tile_px, p["defId"])
+        entry["marker_after"] = current_angle
+        entry["marker_score_after"] = round(current_score, 3)
+        if current_angle is None or current_score < 0.40:
+            entry["status"] = "manual_check"
+            entry["reason"] = "directional head/blower sprite match was lost after rotation"
+            _tap_deselect(dev, shape)
+            return
 
-    entry["best_cos"] = round(best_cos, 3)
-    entry["best_deg"] = best_deg
     entry["status"] = "manual_check"
-    entry["reason"] = f"did not lock within {max_steps} rotations (best cos={best_cos:.2f})"
+    entry["reason"] = f"sprite did not reach requested {target_angle}° within {max_steps} rotations"
     _tap_deselect(dev, shape)
 
 
@@ -606,29 +667,23 @@ def configure_on_device(dev, cfg, g, layout, dry_run=False):
         pt = g.to_screen(p["cx"], p["cy"])
         entry = dict(p)
         if p["kind"] == "direction":
-            _configure_direction(dev, g, shape, pt, g.tile_px, p, entry)
+            _configure_direction(dev, shape, pt, g.tile_px, p, entry)
         else:
             _tap_deselect(dev, shape)
             dev.tap(int(pt[0]), int(pt[1]), settle_ms=280)
             d = p["defId"]
-            if d in TOGGLE_IDS:
+            if d == "town-hall":
+                _configure_town_hall(dev, shape, p["target"], entry)
+            elif d in TOGGLE_IDS:
                 _configure_toggle(dev, shape, p["target"], entry)
             elif d == "spell-tower":
                 _configure_spell_tower(dev, shape, p["target"], entry)
             elif d == "crafting-station":
                 _configure_crafting_station(dev, shape, pt, p["target"], entry)
+            elif d == "guardian-shrine":
+                _configure_guardian_shrine(dev, shape, pt, p["target"], entry)
             elif d == "hero-banner":
                 _configure_hero_banner(dev, shape, p["target"], hero_tpls, entry)
-            else:
-                # town-hall (TH19 archer/barbarian/wizard hall) — button reads "Change Troop"
-                img = dev.screenshot()
-                left, right = _read_action_buttons(img)
-                entry["bar_before"] = {"left": left, "right": right}
-                if "change" in right or "troop" in right:
-                    entry["status"] = "manual_check"
-                    entry["reason"] = "Change Troop popup ready to map live"
-                else:
-                    entry["status"] = "ok" if (p["target"] in right) else "manual_check"
             _tap_deselect(dev, shape)
 
         st = entry.get("status", "manual_check")
@@ -636,10 +691,10 @@ def configure_on_device(dev, cfg, g, layout, dry_run=False):
         extra = ""
         if "seen_before" in entry:
             extra += f" seen={entry['seen_before']}"
-        if "cone_deg_after" in entry:
-            extra += f" cone={entry['cone_deg_after']}°(cos={entry.get('cos_after', 0):.2f},taps={entry.get('taps', 0)})"
-        elif "cone_deg_before" in entry:
-            extra += f" cone={entry['cone_deg_before']}°(cos={entry.get('cos_before', 0):.2f})"
+        if "marker_after" in entry:
+            extra += f" marker={entry['marker_after']}°(score={entry.get('marker_score_after', 0):.2f},taps={entry.get('taps', 0)})"
+        elif "marker_before" in entry:
+            extra += f" marker={entry['marker_before']}°(score={entry.get('marker_score_before', 0):.2f})"
         print(f"  [{st:<12}] {p['name']:<18} ({p['x']:2d},{p['y']:2d}) want={p['target']}{extra}")
         report.append(entry)
 

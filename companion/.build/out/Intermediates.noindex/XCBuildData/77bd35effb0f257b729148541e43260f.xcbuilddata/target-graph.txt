@@ -1,0 +1,4 @@
+Target dependency graph (2 targets)
+Target 'AllExcludingTests' in project 'Aggregate'
+➜ Explicit dependency on target 'BaseBuildCompanion-product' in project 'BaseBuildCompanion'
+Target 'BaseBuildCompanion-product' in project 'BaseBuildCompanion' (no dependencies)

@@ -1,0 +1,679 @@
+[
+  {
+    "isFramework" : true,
+    "moduleName" : "Accessibility",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Accessibility-2J4OUI0WEOF9I.swiftmodule"
+  },
+  {
+    "isFramework" : true,
+    "moduleName" : "AppKit",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/AppKit-3P3ON0LJETD20.swiftmodule"
+  },
+  {
+    "isFramework" : true,
+    "moduleName" : "ColorSync",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/ColorSync-18UT2CYAL5TNZ.swiftmodule"
+  },
+  {
+    "isFramework" : true,
+    "moduleName" : "Combine",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Combine-2KTRGU4IFLQH3.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "CoreAudio",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreAudio-3AMO94TEADJ6W.swiftmodule"
+  },
+  {
+    "isFramework" : true,
+    "moduleName" : "CoreData",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreData-2NE1XZYVWN02C.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "CoreFoundation",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreFoundation-TJ82BWWZ4XYF.swiftmodule"
+  },
+  {
+    "isFramework" : true,
+    "moduleName" : "CoreGraphics",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreGraphics-2NMLZOQ51OUPH.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "CoreImage",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreImage-3U7NVK11MV3Z1.swiftmodule"
+  },
+  {
+    "isFramework" : true,
+    "moduleName" : "CoreMedia",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreMedia-2M18BH5VZOGDT.swiftmodule"
+  },
+  {
+    "isFramework" : true,
+    "moduleName" : "CoreText",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreText-N1134OZX1NC5.swiftmodule"
+  },
+  {
+    "isFramework" : true,
+    "moduleName" : "CoreTransferable",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreTransferable-2MXYEKMHDWV4I.swiftmodule"
+  },
+  {
+    "isFramework" : true,
+    "moduleName" : "CoreVideo",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreVideo-17EFJX23NCSO5.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "Darwin",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Darwin-1ABCG9Y78ET6R.swiftmodule"
+  },
+  {
+    "isFramework" : true,
+    "moduleName" : "DataDetection",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/DataDetection-2VU93PWWBNB5T.swiftmodule"
+  },
+  {
+    "isFramework" : true,
+    "moduleName" : "DeveloperToolsSupport",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/DeveloperToolsSupport-12YNNXY5X778D.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "Dispatch",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Dispatch-3QEIZKZSPMSYV.swiftmodule"
+  },
+  {
+    "isFramework" : true,
+    "moduleName" : "Foundation",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Foundation-2L6N3S9VA1GYL.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "IOKit",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/IOKit-23SQPO5YL597X.swiftmodule"
+  },
+  {
+    "isFramework" : true,
+    "moduleName" : "ImageIO",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/ImageIO-3A04ISB8S1NR3.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "Metal",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Metal-2LKLUVUTM3YXG.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "OSLog",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/OSLog-3W2Z08OG3IBGC.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "ObjectiveC",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/ObjectiveC-3VS96FDIFREAD.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "Observation",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Observation-23RAOOA3KE50.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "QuartzCore",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/QuartzCore-197NCC39FN6QV.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "Spatial",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Spatial-11DYXFLMP4BBK.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "Swift",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Swift-REMJWTMPNT0P.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "SwiftOnoneSupport",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/SwiftOnoneSupport-23OWG2R7UG4XU.swiftmodule"
+  },
+  {
+    "isFramework" : true,
+    "moduleName" : "SwiftUI",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/SwiftUI-3NN0RC3PKAGBD.swiftmodule"
+  },
+  {
+    "isFramework" : true,
+    "moduleName" : "SwiftUICore",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/SwiftUICore-28Y07QMNRICXO.swiftmodule"
+  },
+  {
+    "isFramework" : true,
+    "moduleName" : "Symbols",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Symbols-ZVUGUBABIXU6.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "Synchronization",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Synchronization-GXIZFECJFX6F.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "System",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/System-3KZA3L0FN11OG.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "UniformTypeIdentifiers",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/UniformTypeIdentifiers-15EHBTHM20MD3.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "XPC",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/XPC-1J4K1I1NZ0FWW.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "_Builtin_float",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_Builtin_float-1IE5XWBNZKOQK.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "_Concurrency",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_Concurrency-V142355Z8X9F.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "_DarwinFoundation1",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_DarwinFoundation1-9V2ALHA2STKF.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "_DarwinFoundation2",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_DarwinFoundation2-1PD5V1ZXDE7K9.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "_DarwinFoundation3",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_DarwinFoundation3-3N0PNUJH2OBFX.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "_StringProcessing",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_StringProcessing-3L4R8HXDTYTHC.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "os",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/os-1QZ64SVFJJROT.swiftmodule"
+  },
+  {
+    "isFramework" : false,
+    "moduleName" : "simd",
+    "modulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/simd-362ZCTTYT4MQ7.swiftmodule"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/Accessibility.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Accessibility-5J7WW0ILP8U3S93BXB8RLGEJQ.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "Accessibility"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/AppKit.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/AppKit-LKM0T9SYP6S1C056PCR8YWNP.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "AppKit"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/ApplicationServices.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/ApplicationServices-33T20VC2UD6CE7PH27XHU1QWG.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "ApplicationServices"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/CFNetwork.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CFNetwork-33GMK250BZHZKP6PZBQEFBFSE.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "CFNetwork"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/cups.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CUPS-37S09F5EI4H6EPGG7IBVNNDF2.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "CUPS"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/ColorSync.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/ColorSync-640SIYXR99AL5YH8Z12LJ6PXP.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "ColorSync"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/CoreAudio.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreAudio-1FEAYKV5TDQZQU14QW70CO53E.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "CoreAudio"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/CoreAudioTypes.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreAudioTypes-DM3EI07U37YVSKY1XI27ZFJKA.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "CoreAudioTypes"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/CoreData.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreData-DC9GDQMZFLADE03XKZ7XFQLE1.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "CoreData"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/CoreFoundation.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreFoundation-AJOKA123GIB4MW4HXWPYCHZ7J.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "CoreFoundation"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/CoreGraphics.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreGraphics-CXLA7JBQSLO3NQ99PAE2AGT60.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "CoreGraphics"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/CoreImage.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreImage-DI19UZ7SAREDJFYKQ8KBE1OPE.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "CoreImage"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/CoreMedia.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreMedia-97HKA0AFT2S5F2OERPSQI3BGE.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "CoreMedia"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/CoreServices.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreServices-8XWOL7NLZG273E6C8D93C5NGW.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "CoreServices"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/CoreText.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreText-E05JUW1YRZBFJC1NCZ4IXS8WY.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "CoreText"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/CoreTransferable.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreTransferable-4DNEPWWERIOCYI70E4PZNQNQF.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "CoreTransferable"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/CoreVideo.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/CoreVideo-9RHM2U7BL7B9FNVVD9ZAP2E1E.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "CoreVideo"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/Darwin.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Darwin-6AOVZFP8DYFFYVUWL66U4VF6R.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "Darwin"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/DataDetection.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/DataDetection-ED6XDVCRCQYW7HLIBJ8PL88AC.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "DataDetection"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/DeveloperToolsSupport.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/DeveloperToolsSupport-5Q1KRN23PQ76QM7XUYI1K1C4.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "DeveloperToolsSupport"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/DiskArbitration.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/DiskArbitration-CZAXO4IGZ1KBKGAP4F3IQ9E8B.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "DiskArbitration"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/dispatch.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Dispatch-5GE6Z9Y2Y54S39UCJHZL8J0LE.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "Dispatch"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/Foundation.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Foundation-8P0VM8W7RV48Y4PF3E0G34NKU.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "Foundation"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/IOKit.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/IOKit-CHE85LD2QFO7O3P3X3ODTNKAS.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "IOKit"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/IOSurface.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/IOSurface-C30M1IMBP4PJPPMLU3907Y5B3.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "IOSurface"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/ImageIO.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/ImageIO-315BINDAA1H4QXSPBRN68J032.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "ImageIO"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/DarwinBasic.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/MachO-DT47I77PCG2O0E8L6PDKNZO00.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "MachO"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/Metal.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Metal-6IMRGJH1LNU9VK2PISS6ME1LD.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "Metal"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/OSLog.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/OSLog-3WE1QYLY7YINUV5209IYDZK3K.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "OSLog"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/ObjectiveC.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/ObjectiveC-D7W0PX2NAXAGHQ8YNIV5R6LNV.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "ObjectiveC"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/OpenGL.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/OpenGL-17DP402CRERVOK1PUQY7L3PM0.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "OpenGL"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/QuartzCore.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/QuartzCore-4QO4O785DAMSDV2I0SGL4NAK3.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "QuartzCore"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/Security.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Security-F4WICQI012EUWIR4QD5R3EHNF.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "Security"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/Spatial\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Spatial-26MO4TI7UY3BFQMOLEYVRVNNG.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "Spatial"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/lib\/swift\/shims\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/SwiftShims-8D37D5GQ9YWZNDKHZZ6MU217J.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "SwiftShims"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/SwiftUI.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/SwiftUI-9GFKSB76BSTD6P2WF0CVXZYZT.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "SwiftUI"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/SwiftUICore.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/SwiftUICore-1YW5EFYG5P2A9UKTTT7CHS8GG.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "SwiftUICore"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/Symbols.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/Symbols-621DHZL47V0US0X53EMRHFM0K.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "Symbols"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/System\/Library\/Frameworks\/UniformTypeIdentifiers.framework\/Modules\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/UniformTypeIdentifiers-8K53EFR1IYYGM379D4YP1Z1Y2.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "UniformTypeIdentifiers"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/xpc.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/XPC-6ZSJZJQYXL538TNQGZCGNUN0J.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "XPC"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/DarwinFoundation1.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_AvailabilityInternal-CSE023S0F4G825BPI9AB9F7F6.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "_AvailabilityInternal"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/usr\/lib\/clang\/21\/include\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_Builtin_float-A1IGRPWHKDY88WFHA0RCZBJ9D.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "_Builtin_float"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/usr\/lib\/clang\/21\/include\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_Builtin_intrinsics-CDZ71ZFTWCVFRE5FWJT4MFVYM.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "_Builtin_intrinsics"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/usr\/lib\/clang\/21\/include\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_Builtin_inttypes-7O0U6UAL51PM66MEX1JX4J9E7.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "_Builtin_inttypes"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/usr\/lib\/clang\/21\/include\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_Builtin_limits-78ATIM645PGUR2ARO4P0MJFRJ.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "_Builtin_limits"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/usr\/lib\/clang\/21\/include\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_Builtin_stdarg-AWYRCTR28K67QN07C7GCA86PK.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "_Builtin_stdarg"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/usr\/lib\/clang\/21\/include\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_Builtin_stdatomic-1DYSAETSI5MT6N1SN4HVRB0MZ.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "_Builtin_stdatomic"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/usr\/lib\/clang\/21\/include\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_Builtin_stdbool-6YG6VSR9H3Y4WCEJCT9QS01Y1.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "_Builtin_stdbool"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/usr\/lib\/clang\/21\/include\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_Builtin_stddef-5OAJAU00GYWVIYR42X6UR7XQI.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "_Builtin_stddef"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/usr\/lib\/clang\/21\/include\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_Builtin_stdint-718OYG5UW391SROTVO666JR6P.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "_Builtin_stdint"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/usr\/lib\/clang\/21\/include\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_Builtin_tgmath-1E0Z89EVB39V38L6LHTEVJ7U9.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "_Builtin_tgmath"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/DarwinFoundation1.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_DarwinFoundation1-636Q29QB99UYKTUSU1FXJA9JI.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "_DarwinFoundation1"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/DarwinFoundation2.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_DarwinFoundation2-3RR2LRKFSEXGI89GYKVYA8DX4.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "_DarwinFoundation2"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/DarwinFoundation3.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_DarwinFoundation3-9L8BZ3ZDI4NEVG9NF62N0XMQG.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "_DarwinFoundation3"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/lib\/swift\/shims\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/_SwiftConcurrencyShims-BJG1WHRC4J960JUI6FFDVA79N.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "_SwiftConcurrencyShims"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/launch.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/launch-77F1X1J14PCB9NYF5XEH2NL1I.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "launch"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/libDER\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/libDER-BXAZ4YGD1UIDCDLDLK3SG3ZBU.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "libDER"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/libkern.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/libkern-EKN4A6RPQVK20YJB0YLCRU3L1.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "libkern"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/os.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/os-BNYNPSORJ9COWHOO8B4FHUX9C.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "os"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/os.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/os_object-60QXFAFLCAI26CH2SFWKCP8O6.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "os_object"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/os.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/os_workgroup-6JA0QIOI93G5JRBP3GPEI5QEK.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "os_workgroup"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/usr\/lib\/clang\/21\/include\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/ptrauth-AV4ZRXITTX7KQDFD2RKINWBX8.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "ptrauth"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/usr\/lib\/clang\/21\/include\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/ptrcheck-A9Q5ZP3INQX8KL4K6NUKX04N0.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "ptrcheck"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/simd\/module.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/simd-3SVHJ1BOFP54YXEMVILSI80NW.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "simd"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/c_standard_library.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/string_h-A3DXAQOY9YJT2D01IDN596UPI.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "string_h"
+  },
+  {
+    "clangModuleMapPath" : "\/Library\/Developer\/CommandLineTools\/SDKs\/MacOSX27.0.sdk\/usr\/include\/DarwinFoundation2.modulemap",
+    "clangModulePath" : "\/Users\/kaushikshankarbhat\/Downloads\/base-rebuild-og\/companion\/.build\/out\/SDKExplicitPrecompiledModules\/sys_types-9F02R02BOAY04VOMR6G5MA7O5.pcm",
+    "isBridgingHeaderDependency" : false,
+    "isFramework" : false,
+    "moduleName" : "sys_types"
+  }
+]

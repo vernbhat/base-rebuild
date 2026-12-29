@@ -3,6 +3,7 @@
   const TILE_W = 28;
   const TILE_H = 21; // Exact 4:3 (0.75) isometric ratio matching Goofy Goblins / Clash of Clans
   const DEFS = window.BUILDING_DEFS;
+  const FACING = window.LAYOUT_UTILS;
   const STORAGE_KEY = "goblin_builder_saves_v1";
 
   const SPELLS = {
@@ -42,7 +43,7 @@
     spellMode: null, // null | zap | quake | fireball | freeze
     aiTrapSuggestions: [], // [{ defId, x, y, reason, mode? }]
     showAiTeslas: false,
-    aiTeslaMode: "fireball", // fireball | reroute | farm | flinger
+    aiTeslaMode: "reroute", // fireball | reroute | farm | flinger
     aiTeslaSeed: 0,
     aiTeslaSuggestions: [], // [{ x, y, tag }]
     aiTeslaDecoys: [],      // [{ x, y }] extra dummy 2x2 spots
@@ -738,6 +739,14 @@
     return (DEFS[defId] && DEFS[defId].size) || 1;
   }
 
+  function directionStep(defId) {
+    return FACING.directionStep(defId);
+  }
+
+  function normalizeFacing(defId, angle) {
+    return FACING.normalizeFacing(defId, angle);
+  }
+
   function countPlaced(defId) {
     let c = 0;
     for (const it of state.items) if (it.defId === defId) c++;
@@ -897,10 +906,11 @@
     return key;
   }
 
-  function loadLayoutObj(obj) {
+  function loadLayoutObj(obj, { avoidSavedNameCollision = false } = {}) {
     const rawItems = obj.items || (obj.base && obj.base.buildings) || [];
     state.slug = obj.slug || (obj.base && obj.base.slug) || null;
-    state.name = obj.name || (obj.base && obj.base.name) || "Imported Base";
+    const name = obj.name || (obj.base && obj.base.name) || "Imported Base";
+    state.name = avoidSavedNameCollision ? BaseNames.uniqueName(name, readSaves()) : name;
     state.th = obj.th || (obj.base && obj.base.thLevel) || 19;
     state.items = [];
     const defaultHeroes = ["king", "queen", "prince", "rc"];
@@ -912,7 +922,7 @@
         mode = defaultHeroes[hbIdx++ % defaultHeroes.length];
       }
       const rawAngle = it.angle != null ? it.angle : (it.facing != null ? it.facing : (it.rotation != null ? it.rotation : undefined));
-      const angle = rawAngle != null ? (((Number(rawAngle) % 360) + 360) % 360) : undefined;
+      const angle = rawAngle != null ? normalizeFacing(it.defId, rawAngle) : undefined;
       const lv = it.lv != null ? Number(it.lv) : (it.level != null ? Number(it.level) : undefined);
       const entry = { id: nextId++, defId: it.defId, x: it.x, y: it.y, mode, angle };
       if (lv != null && !Number.isNaN(lv)) entry.lv = lv;
@@ -998,12 +1008,10 @@
       else if (it.defId === "multi-gear-tower") out.mode = "long";
       else if (it.defId === "town-hall" && state.th >= 19) out.mode = state.th19Variant;
       else if (it.defId === "crafting-station") out.mode = state.craftedVariant;
-      if (it.angle != null) {
-        out.facing = it.angle;
-        out.rotation = it.angle;
-      } else if (it.defId === "firespitter") {
-        out.facing = 0;
-        out.rotation = 0;
+      const facing = directionStep(it.defId) ? normalizeFacing(it.defId, it.angle ?? 0) : null;
+      if (facing != null) {
+        out.facing = facing;
+        out.rotation = facing;
       }
       if (it.lv != null) out.level = it.lv;
       return out;
@@ -2378,8 +2386,11 @@
         if (hasCone) {
           rotRow.style.display = "flex";
           angleLbl.textContent = `Facing ${it.angle || 0}°`;
+          const rotateItemBtn = document.getElementById("btnRotateItem");
+          const rotateStep = directionStep(it.defId);
+          rotateItemBtn.textContent = `↻ Rotate ${rotateStep}° (R)`;
           document.getElementById("btnRotateItem").onclick = () => {
-            it.angle = ((it.angle || 0) + 45) % 360;
+            it.angle = normalizeFacing(it.defId, (it.angle || 0) + rotateStep);
             heatmapDirty = true;
             syncUI();
             render();
@@ -2977,6 +2988,9 @@
       const ny = it.x;
       it.x = nx;
       it.y = ny;
+      if (directionStep(it.defId)) {
+        it.angle = FACING.rotateFacing(it.defId, it.angle || 0, 90);
+      }
     }
     heatmapDirty = true;
     render();
@@ -2988,6 +3002,9 @@
     for (const it of state.items) {
       const s = getSize(it.defId);
       it.x = GRID - s - it.x;
+      if (directionStep(it.defId)) {
+        it.angle = FACING.mirrorFacing(it.defId, it.angle || 0);
+      }
     }
     heatmapDirty = true;
     render();
@@ -3068,37 +3085,24 @@
 
   function computeAiTrapSuggestions(scope = "both") {
     if (heatmapDirty) computeHeatmap();
-    const taken = new Uint8Array(GRID * GRID);
+    const taken = GridPlacement.createGridOccupancy(
+      GRID,
+      state.items.concat(GridPlacement.withPlacementDefId(state.aiTeslaSuggestions || [], "hidden-tesla")),
+      it => DEFS[it.defId]?.size || 0
+    );
     const defs = [];
     const wallSet = new Set();
     for (const it of state.items) {
       const d = DEFS[it.defId];
       if (!d) continue;
       if (it.defId === "wall") wallSet.add(`${it.x},${it.y}`);
-      // Allow AI trap suggestions to overlap existing traps and Hidden Teslas
-      if (d.category !== "trap" && it.defId !== "hidden-tesla") {
-        for (let y = it.y; y < it.y + d.size; y++) {
-          for (let x = it.x; x < it.x + d.size; x++) {
-            if (x >= 0 && y >= 0 && x < GRID && y < GRID) taken[y * GRID + x] = 1;
-          }
-        }
-      }
       if (d.category === "defense" || d.category === "townhall") defs.push({ it, d });
     }
     const isFree = (x, y, s) => {
       if (x < 1 || y < 1 || x + s >= GRID - 1 || y + s >= GRID - 1) return false;
-      for (let dy = 0; dy < s; dy++) {
-        for (let dx = 0; dx < s; dx++) {
-          if (taken[(y + dy) * GRID + (x + dx)]) return false;
-        }
-      }
-      return true;
+      return taken.isFree(x, y, s);
     };
-    const markTaken = (x, y, s) => {
-      for (let dy = 0; dy < s; dy++) {
-        for (let dx = 0; dx < s; dx++) taken[(y + dy) * GRID + (x + dx)] = 1;
-      }
-    };
+    const markTaken = (x, y, s) => taken.mark(x, y, s);
     const isWallAt = (x, y) => wallSet.has(`${x},${y}`);
     const nearDefDist = (x, y, s, filterFn = null) => {
       const cx = x + s / 2, cy = y + s / 2;
@@ -3121,10 +3125,7 @@
     };
 
     const maxMap = window.getMaxCountsForTH(state.th);
-    const cap = (id, fallback) => {
-      if (maxMap[id] === undefined) return fallback;
-      return Math.min(maxMap[id], fallback);
-    };
+    const cap = (id, fallback) => GridPlacement.getPlacementLimit(maxMap, id, fallback);
     const AIR_IDS = new Set(["air-bomb", "seeking-air-mine"]);
     const mode = state.aiTrapMode;
     const isDps = mode === "dps";          // Anti-RC Charge
@@ -3323,7 +3324,7 @@
           const dps = hmData ? hmData.total[idx] : 0;
           const gDps = hmData ? hmData.ground[idx] : 0;
           const adjDefs = countDefsWithin(x, y, 1, 3.8);
-          if (adjDefs < 2) continue;
+          if (adjDefs < 1) continue;
           const distEdge = Math.min(x, y, GRID - 1 - x, GRID - 1 - y);
           if (distEdge < 3) continue;
           const pkD = Math.hypot(x - peakX, y - peakY);
@@ -3358,7 +3359,7 @@
           const distEdge = Math.min(x, y, GRID - 2 - x, GRID - 2 - y);
           if (distEdge < 3) continue;
           const adjDefs2 = countDefsWithin(x, y, 2, 4.6);
-          if (adjDefs2 < 2) continue;
+          if (adjDefs2 < 1) continue;
           const msD = nearDefDist(x, y, 2, isMultiSplash);
           const pkD = Math.hypot((x + 1) - peakX, (y + 1) - peakY);
           const idx = y * GRID + x;
@@ -3394,7 +3395,7 @@
           const dps = hmData ? hmData.total[idx] : 0;
           const sgD = nearDefDist(x, y, 1, isSingle);
           const coreD = nearDefDist(x, y, 1, isCore);
-          if (Math.min(sgD, coreD) > 5.2) continue;
+          if (Math.min(sgD, coreD) > 6.5) continue;
           let score = dps * (isDps ? 0.45 : 0.25) - Math.min(sgD, coreD) * 65 + rG() * 85;
           if (isBait) score += rightBottomBias(x, y) * 180;
           skCand.push({ x, y, score });
@@ -3460,7 +3461,7 @@
           // One-shots Healers & LavaLoon Balloons simultaneously.
           const cDist = cornerDistOf(x, y, 1);
           const msD = nearDefDist(x, y, 1, isMultiSplash);
-          if (spD <= 4.5 && distEdge >= 6 && cDist >= 9 && !inNullArea(x, y, 1)) {
+          if (spD <= 6.5 && distEdge >= 4 && cDist >= 6 && !inNullArea(x, y, 1)) {
             let score = Math.max(0, 320 - msD * 50) + Math.max(0, 260 - Math.hypot(x - 22, y - 22) * 16)
               + airDps * (isLalo ? 0.40 : isDps ? 0.30 : 0.20) + (adD >= 2.8 ? 140 : -90) + rA() * 75;
             if (isBait) score += rightBottomBias(x, y) * 200;
@@ -3473,7 +3474,7 @@
           }
 
           // Seeking Air Mines: strictly SPACED 1-by-1 (no wasting 2-3 mines on one Balloon!)
-          if (distEdge >= 3 && adD >= 1.2 && adD <= 7.5 && !inNullArea(x, y, 1)) {
+          if (distEdge >= 2 && adD >= 1.2 && adD <= 9.0 && !inNullArea(x, y, 1)) {
             let score = airDps * (isDps ? 0.30 : 0.18) + (distEdge <= 11 ? 150 : 0) + (adD <= 4.0 ? 110 : 0) + rA() * 90;
             if (isBait) score += rightBottomBias(x, y) * (aIdea.id === "healer-sam" ? 360 : 250);
             if (isDragons) score += (distEdge >= 7 ? 240 : -120) + airDps * 0.22; // deep core vs Dragons/Dragon Riders
@@ -3619,14 +3620,20 @@
 
   // --- Hidden Tesla Strategy Helper (Anti-Fireball, Edge Re-Route, Tesla Farm, Flame Flinger) ---
   function computeAiTeslaSuggestions() {
-    const mode = state.aiTeslaMode || "fireball";
+    const mode = state.aiTeslaMode || "reroute";
     const seed = state.aiTeslaSeed || 0;
-    const maxTeslas = (window.getMaxCountsForTH ? window.getMaxCountsForTH(state.th)["hidden-tesla"] : 5) || 5;
+    const maxCounts = window.getMaxCountsForTH ? window.getMaxCountsForTH(state.th) : {};
+    const maxTeslas = GridPlacement.getPlacementLimit(maxCounts, "hidden-tesla", 5);
+    const trapRecommendations = (state.aiTrapSuggestions || []).filter(s => DEFS[s.defId]);
+    const occupied = GridPlacement.createGridOccupancy(
+      GRID,
+      state.items.concat(trapRecommendations),
+      it => DEFS[it.defId]?.size || 0
+    );
     const occ = new Set();
     const highValue = [];
     let thItem = null;
     for (const it of state.items) {
-      if (it.defId === "hidden-tesla") continue; // allow relocating existing teslas
       const d = DEFS[it.defId];
       if (!d) continue;
       for (let dx = 0; dx < d.size; dx++) {
@@ -3642,7 +3649,7 @@
     const free2x2 = [];
     for (let y = 0; y <= GRID - 2; y++) {
       for (let x = 0; x <= GRID - 2; x++) {
-        if (occ.has(`${x},${y}`) || occ.has(`${x + 1},${y}`) || occ.has(`${x},${y + 1}`) || occ.has(`${x + 1},${y + 1}`)) continue;
+        if (!occupied.isFree(x, y, 2)) continue;
         const edgeDist = Math.min(x, y, GRID - 2 - x, GRID - 2 - y);
         const cornerDist = Math.min(
           Math.hypot(x, y), Math.hypot(GRID - 2 - x, y),
@@ -3711,6 +3718,11 @@
     }
 
     const chosen = [];
+    const chosenOccupancy = GridPlacement.createGridOccupancy(GRID);
+    const addChosen = c => {
+      chosen.push({ x: c.x, y: c.y });
+      chosenOccupancy.mark(c.x, c.y, 2);
+    };
     if (mode === "split") {
       // Pro TH18/TH19 standard: 3-Tesla mini-farm near core + 2 floating Fireball/pathing bait Teslas
       const coreAnchors = pool.filter(c => c.thDist >= 3 && c.thDist <= 10);
@@ -3718,37 +3730,38 @@
       const byAnchor = pool.slice().sort((a, b) => Math.hypot(a.x - anchor.x, a.y - anchor.y) - Math.hypot(b.x - anchor.x, b.y - anchor.y));
       for (const c of byAnchor) {
         if (chosen.length >= Math.min(3, maxTeslas)) break;
-        if (chosen.some(p => Math.abs(p.x - c.x) < 2 && Math.abs(p.y - c.y) < 2)) continue;
-        chosen.push({ x: c.x, y: c.y });
+        if (!chosenOccupancy.isFree(c.x, c.y, 2)) continue;
+        addChosen(c);
       }
       const byBait = pool.slice().sort((a, b) => (Math.abs(a.hvDist - 4.5) * 2.0 - Math.min(a.edgeDist, 8) * 0.2 + a.jitter) - (Math.abs(b.hvDist - 4.5) * 2.0 - Math.min(b.edgeDist, 8) * 0.2 + b.jitter));
       for (const c of byBait) {
         if (chosen.length >= maxTeslas) break;
+        if (!chosenOccupancy.isFree(c.x, c.y, 2)) continue;
         if (chosen.some(p => Math.hypot(p.x - c.x, p.y - c.y) < 7.0)) continue;
-        chosen.push({ x: c.x, y: c.y });
+        addChosen(c);
       }
     } else {
       const minSep = (mode === "farm" || mode === "flankfarm" || mode === "blimp") ? 2.0 : 5.5;
       for (const c of pool) {
         if (chosen.length >= maxTeslas) break;
-        if (chosen.some(p => Math.abs(p.x - c.x) < 2 && Math.abs(p.y - c.y) < 2)) continue;
+        if (!chosenOccupancy.isFree(c.x, c.y, 2)) continue;
         if (chosen.some(p => Math.hypot(p.x - c.x, p.y - c.y) < minSep)) continue;
-        chosen.push({ x: c.x, y: c.y });
+        addChosen(c);
       }
     }
     // Backfill if strict separation left fewer than maxTeslas
     if (chosen.length < maxTeslas) {
       for (const c of pool) {
         if (chosen.length >= maxTeslas) break;
-        if (chosen.some(p => Math.abs(p.x - c.x) < 2 && Math.abs(p.y - c.y) < 2)) continue;
-        chosen.push({ x: c.x, y: c.y });
+        if (!chosenOccupancy.isFree(c.x, c.y, 2)) continue;
+        addChosen(c);
       }
     }
     // Pick up to 3 extra "dummy" 2x2 decoy spots so attackers can't read real Tesla locations
     const decoys = [];
     for (const c of pool) {
       if (decoys.length >= 3) break;
-      if (chosen.some(p => Math.abs(p.x - c.x) < 2 && Math.abs(p.y - c.y) < 2)) continue;
+      if (!chosenOccupancy.isFree(c.x, c.y, 2)) continue;
       if (decoys.some(p => Math.hypot(p.x - c.x, p.y - c.y) < 5)) continue;
       if (c.neighbors >= 5) decoys.push({ x: c.x, y: c.y });
     }
@@ -3907,10 +3920,7 @@
     const saves = readSaves();
     const obj = buildExportObj();
     obj.savedAt = new Date().toLocaleString();
-    const existing = saves.findIndex(s => s.name === obj.name);
-    if (existing >= 0) saves.splice(existing, 1);
-    saves.unshift(obj);
-    writeSaves(saves.slice(0, 20));
+    writeSaves(BaseNames.upsert(saves, obj));
     try { localStorage.setItem(LAST_BASE_KEY, obj.name); } catch {}
     markSaved();
     toast(`Saved "${obj.name}"`);
@@ -4041,7 +4051,7 @@
       goofyUrlInput.value = "";
       closeModal("modalLoad");
       confirmUnsaved(`loading "${data.name || data.slug || "Goofy Goblins base"}"`, () => {
-        loadLayoutObj(data);
+        loadLayoutObj(data, { avoidSavedNameCollision: true });
         toast(`Loaded "${data.name || data.slug}" (TH${data.th}, ${(data.items || []).length} items)`);
       });
     } catch (err) {
@@ -4066,7 +4076,7 @@
       const obj = JSON.parse(raw);
       closeModal("modalLoad");
       confirmUnsaved("importing JSON", () => {
-        loadLayoutObj(obj);
+        loadLayoutObj(obj, { avoidSavedNameCollision: true });
         toast("Imported layout JSON!");
       });
     } catch (err) {
@@ -4076,7 +4086,7 @@
   document.getElementById("btnLoadSample").onclick = () => {
     closeModal("modalLoad");
     confirmUnsaved("loading sample base +204", () => {
-      loadLayoutObj(window.SAMPLE_BASE);
+      loadLayoutObj(window.SAMPLE_BASE, { avoidSavedNameCollision: true });
       toast("Loaded sample base +204");
     });
   };
@@ -4122,6 +4132,7 @@
   }
 
   async function pollBuildStatus() {
+    if (!isLocalCompanionOrigin()) return;
     try {
       const r = await fetch("/api/build/status");
       if (!r.ok) return;
@@ -4134,10 +4145,36 @@
     } catch (_) {}
   }
 
+  function isLocalCompanionOrigin() {
+    return window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
+  }
+
   async function refreshPhoneStatus() {
     const line = document.getElementById("phoneStatusLine");
     const sel = document.getElementById("phoneDeviceSelect");
     const tplEl = document.getElementById("phoneTplInfo");
+    const localOnlyControls = [
+      sel,
+      document.getElementById("phoneAddrInput"),
+      document.getElementById("phonePairAddrInput"),
+      document.getElementById("phonePairCodeInput"),
+      document.getElementById("btnPhonePair"),
+      document.getElementById("btnPhoneConnect"),
+      document.getElementById("btnPhonePreview"),
+      document.getElementById("btnPhoneClear"),
+      document.getElementById("btnBuildStart"),
+      document.getElementById("btnBuildStop")
+    ].filter(Boolean);
+    if (!isLocalCompanionOrigin()) {
+      localOnlyControls.forEach(el => { el.disabled = true; });
+      if (line) {
+        line.style.color = "#fbbf24";
+        line.textContent = "ADB is local-only. Open this layout in the Mac companion to pair/build; this hosted page cannot access your phone.";
+      }
+      if (tplEl) tplEl.textContent = "Phone build actions are not sent to the public API.";
+      return;
+    }
+    localOnlyControls.forEach(el => { el.disabled = false; });
     try {
       const r = await fetch("/api/phone/status");
       if (!r.ok) return;
@@ -4176,6 +4213,33 @@
 
   const btnPhoneRefresh = document.getElementById("btnPhoneRefresh");
   if (btnPhoneRefresh) btnPhoneRefresh.onclick = refreshPhoneStatus;
+
+  const btnPhonePair = document.getElementById("btnPhonePair");
+  if (btnPhonePair) {
+    btnPhonePair.onclick = async () => {
+      const addr = (document.getElementById("phonePairAddrInput")?.value || "").trim();
+      const code = (document.getElementById("phonePairCodeInput")?.value || "").trim();
+      btnPhonePair.disabled = true;
+      try {
+        const r = await fetch("/api/phone/pair", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ addr, code })
+        });
+        const data = await r.json().catch(() => ({}));
+        if (r.ok) {
+          document.getElementById("phonePairCodeInput").value = "";
+          toast("Phone paired. Now connect with the separate Wireless debugging IP:PORT.");
+        } else {
+          toast(data.error || "Phone pairing failed", 4200);
+        }
+      } catch (err) {
+        toast(`Pair request failed: ${err.message || err}`, 4200);
+      } finally {
+        btnPhonePair.disabled = false;
+      }
+    };
+  }
 
   const phoneDeviceSelect = document.getElementById("phoneDeviceSelect");
   if (phoneDeviceSelect) {
@@ -4344,8 +4408,8 @@
     else if (k === "r" && !e.shiftKey && state.selected.size === 1) {
       const it = state.items.find(x => x.id === nextSelectedId());
       if (it && DEFS[it.defId] && DEFS[it.defId].cone) {
-        const step = it.defId === "firespitter" ? 90 : 45;
-        it.angle = ((it.angle || 0) + step) % 360;
+        const step = directionStep(it.defId);
+        it.angle = normalizeFacing(it.defId, (it.angle || 0) + step);
         heatmapDirty = true;
         syncUI();
         render();
@@ -4521,12 +4585,14 @@
     if (!homeView) return;
     renderHomeSaved();
     homeView.classList.add("open");
+    document.body.classList.add("home-open");
     try { history.replaceState(null, "", "#home"); } catch (_) {}
   }
 
   function closeHome() {
     if (!homeView) return;
     homeView.classList.remove("open");
+    document.body.classList.remove("home-open");
     try { history.replaceState(null, "", "#editor"); } catch (_) {}
     resize();
     render();
@@ -4574,7 +4640,7 @@
   if (btnHomeSample) {
     btnHomeSample.onclick = () => {
       confirmUnsaved("loading sample base +204", () => {
-        loadLayoutObj(window.SAMPLE_BASE);
+        loadLayoutObj(window.SAMPLE_BASE, { avoidSavedNameCollision: true });
         closeHome();
         toast("Loaded sample base +204");
       });
@@ -4607,7 +4673,7 @@
       if (homeGoofyStatus) homeGoofyStatus.textContent = "";
       homeGoofyInput.value = "";
       confirmUnsaved(`loading "${data.name || data.slug || "Goofy Goblins base"}"`, () => {
-        loadLayoutObj(data);
+        loadLayoutObj(data, { avoidSavedNameCollision: true });
         closeHome();
         toast(`Loaded "${data.name || data.slug}" (TH${data.th}, ${(data.items || []).length} items)`);
       });
@@ -4631,7 +4697,7 @@
       || (window.SAMPLE_BASE && saves.find(s => s.name === window.SAMPLE_BASE.name))
       || null;
     if (savedMatch) loadLayoutObj(savedMatch);
-    else if (window.SAMPLE_BASE) loadLayoutObj(window.SAMPLE_BASE);
+    else if (window.SAMPLE_BASE) loadLayoutObj(window.SAMPLE_BASE, { avoidSavedNameCollision: true });
   })();
   resize();
   fitCamera();

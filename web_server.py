@@ -304,6 +304,8 @@ class BaseBuildHandler(SimpleHTTPRequestHandler):
             return self._handle_goofy()
         if self.path == "/api/phone/connect":
             return self._handle_phone_connect()
+        if self.path == "/api/phone/pair":
+            return self._handle_phone_pair()
         if self.path == "/api/phone/clear":
             return self._handle_phone_clear()
         if self.path == "/api/phone/preview":
@@ -336,6 +338,27 @@ class BaseBuildHandler(SimpleHTTPRequestHandler):
             else:
                 return self._send_json(400, {"error": "Provide addr (IP:PORT) or serial"})
             return self._send_json(200, {"ok": True, "message": msg, "status": _phone_status()})
+        except Exception as exc:
+            return self._send_json(500, {"error": str(exc)})
+
+    def _handle_phone_pair(self):
+        try:
+            req = self._read_json()
+            addr = (req.get("addr") or "").strip()
+            code = (req.get("code") or "").strip()
+            match = re.fullmatch(r"(?:\[[0-9a-fA-F:]+\]|[A-Za-z0-9.-]+):([0-9]{1,5})", addr)
+            if not match or not 1 <= int(match.group(1)) <= 65535:
+                return self._send_json(400, {"error": "Enter the IP:port shown on Android's Pair device screen"})
+            if not re.fullmatch(r"[0-9]{6}", code):
+                return self._send_json(400, {"error": "The Android pairing code must be 6 digits"})
+            cmd, env = _adb_cmd()
+            result = subprocess.run(cmd + ["pair", addr, code], capture_output=True, text=True, env=env, timeout=20)
+            message = (result.stdout + result.stderr).strip()
+            if result.returncode != 0 or "successfully paired" not in message.lower():
+                return self._send_json(400, {"error": message or "ADB pairing failed"})
+            return self._send_json(200, {"ok": True, "message": message})
+        except subprocess.TimeoutExpired:
+            return self._send_json(504, {"error": "ADB pairing timed out"})
         except Exception as exc:
             return self._send_json(500, {"error": str(exc)})
 
@@ -487,7 +510,7 @@ class BaseBuildHandler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8766
     y_ok = w_ok = False
     if ml_scanner is not None:
         cache = ml_scanner._load_ml_models()

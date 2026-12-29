@@ -545,6 +545,10 @@ button {
   overflow-x: auto;
 }
 
+body.home-open > .topbar {
+  display: none;
+}
+
 .tb-sep {
   width: 1px;
   height: 28px;
@@ -872,7 +876,7 @@ kbd {
 
 .home-view {
   position: fixed;
-  inset: 52px 0 0 0;
+  inset: 0;
   z-index: 40;
   background: radial-gradient(circle at 20% 0%, rgba(16, 185, 129, 0.08), transparent 45%),
               radial-gradient(circle at 85% 15%, rgba(59, 130, 246, 0.08), transparent 45%),

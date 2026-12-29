@@ -51,6 +51,7 @@ DEFAULT_CFG = {
         "card_box": [-0.46, -0.42, 0.46, 0.42],  # larger crop shown in labeler UI
         "rect": None,
         "scroll_ms": 450,
+        "scroll_settle_ms": 150,
         "scroll_slots": 6,     # how many slots to scroll per swipe
         "max_pages": 16,
     },
@@ -127,6 +128,7 @@ def get_device(args, cfg, layout=None):
     if args.mock:
         game = MockGame(layout or load_layout())
         cfg["fractional"] = False
+        cfg["drop_offset"] = [0.0, 0.0]
         cfg.pop("_scaled", None)
         cfg["views"]["A"] = {k: list(map(float, game.tile_to_screen(*v, cam=0))) for k, v in CORNERS.items()}
         cfg["views"]["B"] = {k: list(map(float, game.tile_to_screen(*v, cam=-200))) for k, v in CORNERS.items()}
@@ -205,6 +207,77 @@ class Grid:
         return f"Corner fit OK (max error {self.max_corner_err:.1f}px, tile={self.tile_px:.1f}px)."
 
 
+def placement_points(grid, cx, cy, size, offset, even_anchor=True):
+    p_tile = grid.to_screen(cx, cy)
+    p_drag = p_tile + np.asarray(offset, dtype=float)
+    if even_anchor and size % 2 == 0:
+        # CoC anchors even footprints at their north tile vertex, not the footprint center.
+        p_drag = p_drag + (grid.to_screen(0.5, 0.5) - grid.to_screen(0.0, 0.0))
+    return p_tile, p_drag
+
+
+def requires_single_verify(category, size, tile_y, drag_y):
+    if category == "wall":
+        return tile_y > 700 or drag_y > 700
+    return size >= 4 or tile_y > 700 or drag_y > 700
+
+
+def placement_batch_limit(is_wall, cfg):
+    if is_wall:
+        return min(10, max(1, int(cfg.get("wall_drag_batch", 10))))
+    return int(cfg.get("stack_drag_batch", 4))
+
+
+def should_dismiss_wall_popup(category, drag_y):
+    return category == "wall" and drag_y > 740
+
+
+def placement_batch_delay_ms(category, cfg):
+    configured = int(cfg.get("drag_between_ms", 35))
+    return max(configured, 150) if category == "trap" else configured
+
+
+def placement_attempt_limit(category, retries):
+    return 1 if category in {"wall", "trap"} else max(1, int(retries) + 1)
+
+
+def retry_offsets_for_layout(item, layout_items, offsets):
+    """Keep the original target and discard neighbor retries that overlap the planned base."""
+    size = int(item.get("size", 1))
+    safe_offsets = []
+    for dx, dy in offsets:
+        if dx == 0 and dy == 0:
+            safe_offsets.append((dx, dy))
+            continue
+        x, y = item["x"] + dx, item["y"] + dy
+        blocked = any(
+            other is not item
+            and x < other["x"] + int(other.get("size", 1))
+            and x + size > other["x"]
+            and y < other["y"] + int(other.get("size", 1))
+            and y + size > other["y"]
+            for other in layout_items
+        )
+        if not blocked:
+            safe_offsets.append((dx, dy))
+    return safe_offsets
+
+
+def retry_offsets_for_item(item, layout_items, offsets):
+    if item.get("category") in {"wall", "trap"}:
+        return [(0, 0)] if (0, 0) in offsets else []
+    return retry_offsets_for_layout(item, layout_items, offsets)
+
+
+def unconfirmed_batch_items(candidates, confirmed_items):
+    confirmed_keys = {item_key(item) for item in confirmed_items}
+    return [item for item, _ in candidates if item_key(item) not in confirmed_keys]
+
+
+def wall_drop_confirmed(map_change, threshold):
+    return map_change >= max(3.8, threshold * 0.65)
+
+
 def tray_slots(cfg):
     t = cfg["tray"]
     if not t["slot1"] or not t["slot2"]:
@@ -267,7 +340,9 @@ def scroll_tray(dev, cfg, direction="right"):
         dev.swipe(b, y, a, y, ms)
     else:
         dev.swipe(a, y, b, y, ms)
-    time.sleep(0.45)
+    settle_ms = max(0, int(cfg["tray"].get("scroll_settle_ms", 150)))
+    if settle_ms:
+        time.sleep(settle_ms / 1000.0)
 
 
 def tray_strip_sig(img, cfg):
@@ -287,6 +362,20 @@ def strip_changed(sig_a, sig_b, thr=3.0):
     if sig_a is None or sig_b is None or sig_a.shape != sig_b.shape:
         return True
     return float(np.mean(np.abs(sig_a - sig_b))) >= thr
+
+
+def is_decoration_tail(known_slots):
+    """A right-edge tray page with at most one known item is mostly decorations."""
+    return len(known_slots) <= 1
+
+
+def next_tier_scan_start(tail_edge):
+    """Continue from a confirmed tray edge instead of resetting and rescanning."""
+    if tail_edge == "right":
+        return "left", False
+    if tail_edge == "left":
+        return "right", False
+    return "right", True
 
 
 def scroll_tray_home(dev, cfg, max_swipes=14):
@@ -1358,22 +1447,31 @@ def cmd_run(args):
     t0 = time.time()
     view = views[0]
     scroll_dir = "right"
+    tail_edge = None
+    sweeping_left_from_tail = False
     dry_swipes = 0
     empty_swipes = 0
-    deco_pages = 0
     max_empty_swipes = cfg["tray"].get("max_pages", 16) + 2
 
     def target_in(it, v):
-        p_tile = grids[v].to_screen(it["cx"], it["cy"])
-        p_drag = p_tile + off
-        if not args.mock and it.get("size", 1) % 2 == 0:
-            # CoC anchors even footprints (2x2, 4x4) at the tile's north vertex (i, j)
-            # instead of the center (i+0.5, j+0.5) used for odd items (1x1, 3x3).
-            # Measured live on CPH2491: exact +0.5 tile (+dy = ~8.9px) downward shift.
-            p_drag = p_drag + (grids[v].to_screen(0.5, 0.5) - grids[v].to_screen(0.0, 0.0))
-        if not reachable(cfg, p_tile, img.shape):
+        p_tile, p_drag = placement_points(
+            grids[v], it["cx"], it["cy"], it.get("size", 1), off, even_anchor=not args.mock
+        )
+        if not reachable(cfg, p_tile, img.shape) or not reachable(cfg, p_drag, img.shape):
             return None
         return (p_tile, p_drag)
+
+    def find_choice_in_tray(tray_items, cur_tier, target_view):
+        for slot in tray_items:
+            d = slot["defId"]
+            if d and todo.get(d):
+                for candidate in todo[d]:
+                    if item_tier(candidate) != cur_tier:
+                        continue
+                    points = target_in(candidate, target_view)
+                    if points is not None:
+                        return slot, candidate, points
+        return None
 
     if not args.dry_run and not already_done:
         img = scroll_tray_home(dev, cfg)
@@ -1408,19 +1506,9 @@ def cmd_run(args):
 
             if not choice:
                 tray = read_tray_sliding(img, cfg, templates, allowed_ids=active_ids)
-                for s in tray:
-                    d = s["defId"]
-                    if d and todo.get(d):
-                        for it in todo[d]:
-                            if item_tier(it) != cur_tier:
-                                continue
-                            p = target_in(it, view)
-                            if p is not None:
-                                choice = (s, it, p)
-                                cached_slot = s
-                                break
-                    if choice:
-                        break
+                choice = find_choice_in_tray(tray, cur_tier, view)
+                if choice:
+                    cached_slot = choice[0]
 
             if not choice:
                 cached_slot = None
@@ -1432,6 +1520,7 @@ def cmd_run(args):
                 ):
                     view = other[0]
                     empty_swipes = 0
+                    tail_edge = None
                     print(f"\n-> switching camera to view {view}")
                     if not args.dry_run:
                         do_pan(dev, cfg, img.shape, view)
@@ -1449,8 +1538,11 @@ def cmd_run(args):
                     if more_tiers and not args.dry_run:
                         print(f"-> Advancing to tier {min(more_tiers)} so remaining items still get placed...")
                         empty_swipes = 0
-                        scroll_dir = "right"
-                        img = scroll_tray_home(dev, cfg)
+                        scroll_dir, reset_tray = next_tier_scan_start(tail_edge)
+                        sweeping_left_from_tail = tail_edge == "right"
+                        tail_edge = None
+                        if reset_tray:
+                            img = scroll_tray_home(dev, cfg)
                         continue
                     hidden = sum(
                         1 for v in todo.values() for it in v
@@ -1472,33 +1564,30 @@ def cmd_run(args):
                     print(f"[dry] auto-scroll tray {scroll_dir} (#{dry_swipes})")
                     break
                 scroll_tray(dev, cfg, scroll_dir)
+                tray_aligned = False
                 img = dev.screenshot()
                 cur_sig = tray_strip_sig(img, cfg)
                 if not strip_changed(prev_sig, cur_sig):
-                    # Hit edge of tray; reverse sweep direction
-                    scroll_dir = "left" if scroll_dir == "right" else "right"
-                    deco_pages = 0
-                elif scroll_dir == "right":
-                    # Decorations always live strictly at the right end of CoC's tray.
-                    # If 2 consecutive pages show mostly unknown (deco) slots, treat as right end
-                    # instead of wasting minutes scrolling through 100+ statues!
-                    known_all = read_tray_sliding(img, cfg, templates)
-                    if len(known_all) <= 1:
-                        deco_pages += 1
-                        if deco_pages >= 2:
-                            print("\n(Reached decoration tail — skipping remaining decorations.)")
-                            scroll_dir = "left"
-                            deco_pages = 0
-                            # If we already swept past the end with nothing left, finish tier early
-                            if empty_swipes >= 3:
-                                empty_swipes = max_empty_swipes
+                    if sweeping_left_from_tail and scroll_dir == "left":
+                        tail_edge = "left"
+                        empty_swipes = max_empty_swipes
                     else:
-                        deco_pages = 0
+                        # Hit an unexpected edge; preserve the existing reverse-sweep fallback.
+                        scroll_dir = "left" if scroll_dir == "right" else "right"
+                elif scroll_dir == "right":
+                    # Decorations live at the right end; a mostly unknown page is enough to
+                    # stop this sweep and let the next placement tier scan back from the edge.
+                    known_all = read_tray_sliding(img, cfg, templates)
+                    if is_decoration_tail(known_all):
+                        print("\n(Reached decoration tail — stopping rightward tray scan.)")
+                        tail_edge = "right"
+                        empty_swipes = max_empty_swipes
                 empty_swipes += 1
                 continue
 
             empty_swipes = 0
-            deco_pages = 0
+            if tail_edge == "right":
+                tail_edge = None
             s, it, (p_tile, p_drag) = choice
             def_id = it["defId"]
             use_mode = cfg.get("wall_mode", "drag") if it["category"] == "wall" else cfg.get("place_mode", "drag")
@@ -1515,66 +1604,55 @@ def cmd_run(args):
             g = grids[view]
             r = max(4, int(it["size"] * g.tile_px * 0.35))
 
-            # Fast batched drag for walls AND repeated building/trap stacks (1 screenshot per batch!)
-            # Keep 4x4 buildings (e.g. Army Camp) and bottom-edge items (y > 700) single-verified
-            # with tray_badge_diff so they never suffer silent bounce-back misses!
+            # Keep wall batches small and verify each target independently from the final frame.
             is_wall = it["category"] == "wall"
-            batch_limit = int(cfg.get("wall_drag_batch", 16)) if is_wall else int(cfg.get("stack_drag_batch", 4))
-            force_single = (not is_wall) and (it.get("size", 1) >= 4 or p_tile[1] > 700)
-            if use_mode == "drag" and batch_limit > 1 and not force_single and len(todo[def_id]) > 1 and not args.mock:
-                # Only batch lower-edge walls (y > 740, where Select Row/Remove bar sits at y=773..955)
-                # with ONE popup dismissal before & after the batch — keeps all 350 walls blazing fast!
+            batch_limit = placement_batch_limit(is_wall, cfg)
+            force_single = requires_single_verify(it["category"], it.get("size", 1), p_tile[1], p_drag[1])
+            if use_mode == "drag" and batch_limit > 1 and not force_single and len(todo[def_id]) > 1:
                 candidates = []
-                in_bottom = is_wall and p_tile[1] > 740
                 for w_it in todo[def_id]:
                     wp = target_in(w_it, view)
                     if wp is None:
                         continue
-                    if is_wall and ((wp[0][1] > 740) != in_bottom):
-                        continue
-                    if (not is_wall) and (w_it.get("size", 1) >= 4 or wp[0][1] > 700):
+                    if w_it.get("size", 1) >= 4 or wp[0][1] > 700 or wp[1][1] > 700:
                         continue
                     candidates.append((w_it, wp))
                     if len(candidates) >= batch_limit:
                         break
                 if not candidates:
                     candidates = [(it, (p_tile, p_drag))]
-                if in_bottom:
-                    dev.tap(420, 300, settle_ms=140)
-                    before_img = dev.screenshot()
-                else:
-                    before_img = img
+                before_img = img
                 drag_pairs = [(s["centre"][0], s["centre"][1], wd[0], wd[1]) for _, (_, wd) in candidates]
                 if hasattr(dev, "drag_batch"):
-                    dev.drag_batch(drag_pairs, between_ms=cfg.get("drag_between_ms", 35))
+                    dev.drag_batch(
+                        drag_pairs,
+                        between_ms=placement_batch_delay_ms(it["category"], cfg),
+                    )
                 else:
                     for w_it, (wt, wd) in candidates:
                         dev.drag(*s["centre"], *wd)
-                time.sleep(0.08)
-                if in_bottom:
-                    dev.tap(420, 300, settle_ms=140)
                 img = dev.screenshot()
-                wall_thr = max(3.8, cfg["change_threshold"] * 0.85) if is_wall else cfg["change_threshold"]
-                placed_any = 0
+                confirmed_items = []
                 for w_it, (wt, _wd) in candidates:
                     rr = max(4, int(w_it["size"] * g.tile_px * 0.35))
                     chg = region_diff(before_img, img, int(wt[0]), int(wt[1]), rr)
-                    if chg >= wall_thr:
+                    confirmed = wall_drop_confirmed(chg, cfg["change_threshold"]) if is_wall else chg >= cfg["change_threshold"]
+                    if confirmed:
                         todo[def_id].remove(w_it)
                         st["done"].append(item_key(w_it))
                         done += 1
-                        placed_any += 1
-                if placed_any < len(candidates):
+                        confirmed_items.append(w_it)
+                unconfirmed = unconfirmed_batch_items(candidates, confirmed_items)
+                if unconfirmed:
                     cached_slot = None
-                if placed_any == 0:
-                    tray = read_tray_sliding(img, cfg, templates, allowed_ids={def_id})
-                    if any(t["defId"] == def_id for t in tray):
-                        failed.append(candidates[0][0])
-                        todo[def_id].remove(candidates[0][0])
-                save_state(st)
-            # Fast batch tap path for walls
+                    for w_it in unconfirmed:
+                        failed.append(w_it)
+                        todo[def_id].remove(w_it)
+                if not args.mock:
+                    save_state(st)
+            # Tap-mode walls are sent and verified one at a time to avoid replaying a tile.
             elif use_mode == "tap" and it["category"] == "wall":
-                batch_n = max(1, int(cfg.get("wall_batch", 10)))
+                batch_n = 1
                 candidates = [(w_it, target_in(w_it, view)) for w_it in todo[def_id]]
                 candidates = [(w_it, wp) for w_it, wp in candidates if wp is not None][:batch_n]
                 dev.tap(*s["centre"], settle_ms=110)
@@ -1585,7 +1663,7 @@ def cmd_run(args):
                 placed_any = 0
                 for w_it, (wt, _wd) in candidates:
                     chg = region_diff(before_img, img, int(wt[0]), int(wt[1]), r)
-                    if chg >= cfg["change_threshold"]:
+                    if wall_drop_confirmed(chg, cfg["change_threshold"]):
                         todo[def_id].remove(w_it)
                         st["done"].append(item_key(w_it))
                         done += 1
@@ -1598,11 +1676,12 @@ def cmd_run(args):
             else:
                 # Single-item drag or tap with verification & retry
                 # Dismiss bottom "Select Row / Remove" wall popup if aiming into bottom action-bar zone
-                if not args.mock and p_tile[1] > 740:
+                if not args.mock and should_dismiss_wall_popup(it["category"], p_drag[1]):
                     dev.tap(420, 300, settle_ms=140)
                     img = dev.screenshot()
                 ok = False
-                for _attempt in range(cfg["retries"] + 1):
+                attempts = placement_attempt_limit(it["category"], cfg["retries"])
+                for _attempt in range(attempts):
                     x, y = int(p_tile[0]), int(p_tile[1])
                     before_img = img
                     if use_mode == "tap":
@@ -1610,11 +1689,12 @@ def cmd_run(args):
                         dev.tap(p_drag[0], p_drag[1], settle_ms=cfg["drag"]["settle_ms"])
                     else:
                         dev.drag(*s["centre"], *p_drag)
-                    time.sleep(0.18)
                     img = dev.screenshot()
                     # Verify placement by BOTH map change AND tray consumption (prevents ghost false positives!)
                     map_chg = region_diff(before_img, img, x, y, r)
-                    if args.mock:
+                    if is_wall:
+                        consumed = wall_drop_confirmed(map_chg, cfg["change_threshold"])
+                    elif args.mock:
                         consumed = map_chg >= cfg["change_threshold"]
                     else:
                         badge_chg = tray_badge_diff(before_img, img, s, cfg)
@@ -1630,7 +1710,7 @@ def cmd_run(args):
                             consumed = False
                     if consumed:
                         ok = True
-                        if not args.mock and not still_same_slot(img, s, cfg):
+                        if not still_same_slot(img, s, cfg):
                             cached_slot = None
                         break
                     cached_slot = None
@@ -1684,7 +1764,6 @@ def cmd_run(args):
             if not tray_f:
                 img = scroll_tray_home(dev, cfg)
                 prev_sig = tray_strip_sig(img, cfg)
-                retry_deco = 0
                 for _ in range(cfg["tray"].get("max_pages", 16)):
                     tray_f = read_tray_sliding(img, cfg, templates, allowed_ids={d})
                     if tray_f:
@@ -1696,14 +1775,10 @@ def cmd_run(args):
                         print(f"  {d}: reached right end of tray (not found / missing template).")
                         img = nxt
                         break
-                    if len(read_tray_sliding(nxt, cfg, templates)) <= 1:
-                        retry_deco += 1
-                        if retry_deco >= 2:
-                            print(f"  {d}: reached decoration tail — stopping search.")
-                            img = nxt
-                            break
-                    else:
-                        retry_deco = 0
+                    if is_decoration_tail(read_tray_sliding(nxt, cfg, templates)):
+                        print(f"  {d}: reached decoration tail — stopping search.")
+                        img = nxt
+                        break
                     img = nxt
                     prev_sig = nxt_sig
             if not tray_f:
@@ -1712,12 +1787,12 @@ def cmd_run(args):
                 continue
 
             # Try exact tile first; if building still fails, probe ±1 tile in all 8 directions
-            offsets = neighbor_offsets if it["category"] != "wall" else [(0, 0)]
+            offsets = retry_offsets_for_item(it, layout["items"], neighbor_offsets)
             placed_retry = False
             sz = it.get("size", 1)
             # Single-item retry with popup dismissal; walls use stricter threshold to avoid bounce false positives
             rr = max(4, int(sz * grids[view].tile_px * 0.35))
-            thr = max(4.0, cfg["change_threshold"] * 0.88) if it["category"] == "wall" else cfg["change_threshold"]
+            thr = max(3.8, cfg["change_threshold"] * 0.65) if it["category"] == "wall" else cfg["change_threshold"]
             for ox_t, oy_t in offsets:
                 nx, ny = it["x"] + ox_t, it["y"] + oy_t
                 if nx < 0 or ny < 0 or nx + sz > 44 or ny + sz > 44:
